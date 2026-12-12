@@ -2,7 +2,6 @@ import Foundation
 import LibSwipt
 import Perception
 import UIKit
-import dnssd
 
 @Perceptible
 final class PairingSession {
@@ -55,19 +54,17 @@ final class PairingSession {
             return
         }
         self.responder = responder
-        advertiser.onFailure = { [weak self] errorCode in
-            self?.fail(DeviceProblem(kind: .pairing, message: Self.publishingMessage(errorCode)))
+        advertiser.onDenied = { [weak self] in
+            self?.fail(
+                DeviceProblem(
+                    kind: .pairing,
+                    message: String(localized: "Swipt isn’t allowed to use the local network. Allow it in Settings › Privacy & Security › Local Network.")))
         }
         var txt: [String: String] = [:]
         for entry in responder.txtRecord()?.toArray() ?? [] {
             txt[entry.key] = entry.value
         }
-        let published = advertiser.start(
-            name: responder.serviceName(), type: responder.serviceType(), port: Int(responder.port()), txt: txt)
-        guard published == kDNSServiceErr_NoError else {
-            fail(DeviceProblem(kind: .pairing, message: Self.publishingMessage(published)))
-            return
-        }
+        advertiser.start(name: responder.serviceName(), type: responder.serviceType(), port: Int(responder.port()), txt: txt)
         responder.start()
         state = .waiting
         let continuedTask = ContinuedTask(kind: "pairing")
@@ -148,13 +145,6 @@ final class PairingSession {
             rest = rest.dropFirst(3)
         }
         return groups.joined(separator: " ")
-    }
-
-    private static func publishingMessage(_ errorCode: DNSServiceErrorType) -> String {
-        if errorCode == kDNSServiceErr_PolicyDenied {
-            return String(localized: "Swipt isn’t allowed to use the local network. Allow it in Settings › Privacy & Security › Local Network.")
-        }
-        return String(localized: "Couldn’t publish the pairing service (error \(errorCode)).")
     }
 
     private func watchAppState() {

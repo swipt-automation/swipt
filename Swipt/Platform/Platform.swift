@@ -5,7 +5,6 @@ import Perception
 import SwiftUI
 import UIKit
 import UserNotifications
-import dnssd
 import os
 
 @Perceptible
@@ -118,9 +117,6 @@ final class Platform {
             try SwipletWeb(box.value, swiplet: swiplet)
         }
         device = DeviceConnection(core.device()!, events: deviceEvents)
-        apiAdvertiser.onFailure = { [weak self] errorCode in
-            self?.advertisingFailed(errorCode)
-        }
         events.connect { [weak self] event in
             DispatchQueue.main.async { self?.handle(event) }
         }
@@ -470,16 +466,8 @@ final class Platform {
             apiAdvertiser.stop()
             return
         }
-        let error = apiAdvertiser.start(
+        apiAdvertiser.start(
             name: name, type: LibSwiptAPIServiceType, port: advertisement.port, txt: advertisement.authenticates ? ["auth": "1"] : [:])
-        if error != kDNSServiceErr_NoError {
-            advertisingFailed(error)
-        }
-    }
-
-    private func advertisingFailed(_ errorCode: DNSServiceErrorType) {
-        advertised = nil
-        apiFailed(String(localized: "Bonjour advertising failed (error \(errorCode))."))
     }
 
     private func observeCloudflare() {
