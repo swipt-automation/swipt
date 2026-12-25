@@ -6,10 +6,13 @@ import (
 	"context"
 	"net/netip"
 	"sync/atomic"
+	"time"
 
 	E "github.com/sagernet/sing/common/exceptions"
+	"github.com/sagernet/sing/common/logger"
 	"github.com/swipt-automation/swipt/internal/automation"
 	"github.com/swipt-automation/swipt/internal/coredevice"
+	"github.com/swipt-automation/swipt/internal/coredevice/direct"
 	"github.com/swipt-automation/swipt/internal/coredevice/lockdown"
 	"github.com/swipt-automation/swipt/internal/coredevice/vpnpeer"
 	"github.com/swipt-automation/swipt/internal/device"
@@ -62,10 +65,15 @@ type DeviceHandler interface {
 	BacklightState() int32
 }
 
-const defaultRemotePairingPort = 49152
+const (
+	defaultRemotePairingPort = 49152
+	directConnectTimeout     = 5 * time.Second
+	directProbeTimeout       = 2 * time.Second
+)
 
 type LoopbackAddress struct {
 	LocalNetwork bool
+	Direct       bool
 	address      netip.AddrPort
 }
 
@@ -77,27 +85,53 @@ type LoopbackProbe struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	port   uint16
+	device *Device
 }
 
-func NewLoopbackProbe(remotePairingPort int32) *LoopbackProbe {
+func (d *Device) NewLoopbackProbe(remotePairingPort int32) *LoopbackProbe {
 	port := uint16(remotePairingPort)
 	if port == 0 {
 		port = defaultRemotePairingPort
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	return &LoopbackProbe{ctx: ctx, cancel: cancel, port: port}
+	return &LoopbackProbe{ctx: ctx, cancel: cancel, port: port, device: d}
 }
 
 func (p *LoopbackProbe) Run() (*LoopbackAddress, error) {
 	defer p.cancel()
+	directAddress, directErr := p.device.probeDirect(p.ctx)
+	if directAddress != nil {
+		return directAddress, nil
+	}
 	peer, err := vpnpeer.Find(p.ctx, p.port, true)
 	if p.ctx.Err() != nil {
 		return nil, p.ctx.Err()
 	}
 	if err != nil {
-		return nil, err
+		return nil, E.Errors(directErr, err)
 	}
 	return newLoopbackAddress(peer, p.port), nil
+}
+
+func (d *Device) probeDirect(parent context.Context) (*LoopbackAddress, error) {
+	if !direct.Supported() {
+		return nil, nil
+	}
+	file := d.pairing.Load()
+	if file == nil || file.lockdown == nil {
+		return nil, nil
+	}
+	ctx, cancel := context.WithTimeout(parent, directProbeTimeout)
+	defer cancel()
+	dialer := direct.NewDialer()
+	kind, err := lockdown.QueryType(ctx, dialer.Dial)
+	if err != nil {
+		return nil, err
+	}
+	if kind == "com.apple.mobile.lockdown" {
+		return &LoopbackAddress{Direct: true}, nil
+	}
+	return nil, E.New("direct: unexpected lockdown type ", kind)
 }
 
 func (p *LoopbackProbe) Cancel() {
@@ -111,6 +145,7 @@ type Device struct {
 	pairingPort atomic.Uint32
 	pairing     atomic.Pointer[pairingFile]
 	loopback    atomic.Pointer[LoopbackAddress]
+	direct      atomic.Pointer[direct.Dialer]
 }
 
 func newDevice(options *DeviceOptions, handler DeviceHandler, logFactory *log.Factory) *Device {
@@ -136,6 +171,8 @@ func newDevice(options *DeviceOptions, handler DeviceHandler, logFactory *log.Fa
 			if file == nil {
 				return nil, E.Cause1(fault.ErrUnavailable, E.New("the device is not paired"))
 			}
+			d.direct.Store(nil)
+			d.loopback.Store(nil)
 			port := uint16(d.pairingPort.Load())
 			var udid string
 			if file.lockdown != nil {
@@ -143,6 +180,18 @@ func newDevice(options *DeviceOptions, handler DeviceHandler, logFactory *log.Fa
 				udid = file.lockdown.UDID
 			} else {
 				udid = file.remote.DeviceUDID
+			}
+			var directErr error
+			if direct.Supported() && file.lockdown != nil {
+				connected, err := d.connectDirect(ctx, *file, connectLogger)
+				if err == nil {
+					return connected, nil
+				}
+				if ctx.Err() != nil {
+					return nil, ctx.Err()
+				}
+				directErr = err
+				connectLogger.Debug("direct connection failed: ", err)
 			}
 			allowLocal := coredevice.IsGuest(udid)
 			var localError error
@@ -164,7 +213,7 @@ func newDevice(options *DeviceOptions, handler DeviceHandler, logFactory *log.Fa
 					}
 				}
 				if !allowLocal || ctx.Err() != nil {
-					return nil, E.Errors(localError, err)
+					return nil, E.Errors(directErr, localError, err)
 				}
 				connectLogger.Debug("local connection failed: ", err)
 				localError = err
@@ -172,7 +221,14 @@ func newDevice(options *DeviceOptions, handler DeviceHandler, logFactory *log.Fa
 			}
 		},
 		Reachable: func(ctx context.Context) error {
-			return vpnpeer.Check(ctx, d.loopback.Load().address)
+			if dialer := d.direct.Load(); dialer != nil {
+				return dialer.Reachable(ctx)
+			}
+			address := d.loopback.Load()
+			if address == nil {
+				return E.New("the device transport is not ready")
+			}
+			return vpnpeer.Check(ctx, address.address)
 		},
 		Logger:                    logFactory.Logger(),
 		Observer:                  &deviceObserver{handler: handler},
@@ -217,7 +273,27 @@ func (d *Device) UpdateSettings(settings *DeviceSettings) error {
 	})
 }
 
+func (d *Device) connectDirect(
+	ctx context.Context, file pairingFile, connectLogger logger.ContextLogger,
+) (*coredevice.Device, error) {
+	dialer := direct.NewDialer()
+	directCtx, cancel := context.WithTimeout(ctx, directConnectTimeout)
+	defer cancel()
+	connected, err := coredevice.ConnectLockdown(directCtx, coredevice.LockdownOptions{
+		Dial: dialer.Dial, Heartbeat: true, Record: file.lockdown, Logger: connectLogger,
+	})
+	if err != nil {
+		return nil, err
+	}
+	d.direct.Store(dialer)
+	connectLogger.Info("connected directly to lockdown")
+	return connected, nil
+}
+
 func (d *Device) LoopbackAddress() *LoopbackAddress {
+	if d.direct.Load() != nil {
+		return &LoopbackAddress{Direct: true}
+	}
 	return d.loopback.Load()
 }
 

@@ -76,6 +76,26 @@ func ParsePairRecord(data []byte) (*PairRecord, error) {
 
 type Dialer func(ctx context.Context, port uint16) (net.Conn, error)
 
+func QueryType(ctx context.Context, dial Dialer) (string, error) {
+	conn, err := dial(ctx, Port)
+	if err != nil {
+		return "", E.Cause(err, "connect to lockdown")
+	}
+	defer conn.Close()
+	reply, err := rsd.NewPlistConn(conn).Request(ctx, map[string]any{
+		"Label":   progName,
+		"Request": "QueryType",
+	})
+	if err != nil {
+		return "", E.Cause(err, "lockdown QueryType")
+	}
+	if message, failed := reply["Error"]; failed {
+		return "", E.New("lockdown QueryType: ", fmt.Sprint(message))
+	}
+	kind, _ := reply["Type"].(string)
+	return kind, nil
+}
+
 func GetValue(ctx context.Context, dial Dialer, key string) (any, error) {
 	conn, err := dial(ctx, Port)
 	if err != nil {

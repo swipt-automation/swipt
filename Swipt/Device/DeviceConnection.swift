@@ -33,6 +33,7 @@ final class DeviceConnection {
     private(set) var phase: Phase = .idle
     private(set) var tunnelFound: Bool?
     private(set) var tunnelThroughLocalNetwork = false
+    private(set) var directFound = false
     private(set) var usesCellular = false
     private(set) var isAvailable = false
 
@@ -64,7 +65,7 @@ final class DeviceConnection {
         if !UnsandboxedPlatform.isActive, !pairing.isPaired {
             return String(localized: "Pair this device in Swipt first.")
         }
-        if usesCellular {
+        if usesCellular, !directFound {
             return String(localized: "Swipt only stops working on cellular data, due to Apple’s restrictions on developer services.")
         }
         if autoUnlock.problem != nil {
@@ -136,12 +137,17 @@ final class DeviceConnection {
     }
 
     private func syncAttachedTunnel() {
-        let throughLocalNetwork = device.loopbackAddress()?.localNetwork ?? false
+        let address = device.loopbackAddress()
+        let throughLocalNetwork = address?.localNetwork ?? false
+        let direct = address?.direct ?? false
         if tunnelFound != true {
             tunnelFound = true
         }
         if tunnelThroughLocalNetwork != throughLocalNetwork {
             tunnelThroughLocalNetwork = throughLocalNetwork
+        }
+        if directFound != direct {
+            directFound = direct
         }
     }
 
@@ -152,10 +158,7 @@ final class DeviceConnection {
             syncAttachedTunnel()
             return
         }
-        if usesCellular, tunnelFound != false {
-            tunnelFound = false
-        }
-        guard probeClients > 0, !usesCellular else { return }
+        guard probeClients > 0 else { return }
         probeTask = Task {
             var reportedFailure: String?
             while !Task.isCancelled {
@@ -164,13 +167,16 @@ final class DeviceConnection {
                     return
                 }
                 let port = remotePairing.port ?? 0
-                let probe = UncheckedSendable(value: LibSwiptNewLoopbackProbe(Int32(port))!)
+                let probe = UncheckedSendable(value: device.newLoopbackProbe(Int32(port))!)
                 let result = await withTaskCancellationHandler {
                     do {
-                        let localNetwork = try await blocking { try probe.value.run().localNetwork }
-                        return (found: true, localNetwork: localNetwork, failure: String?.none)
+                        let info = try await blocking {
+                            let address = try probe.value.run()
+                            return (localNetwork: address.localNetwork, direct: address.direct)
+                        }
+                        return (found: true, localNetwork: info.localNetwork, direct: info.direct, failure: String?.none)
                     } catch {
-                        return (found: false, localNetwork: false, failure: error.localizedDescription)
+                        return (found: false, localNetwork: false, direct: false, failure: error.localizedDescription)
                     }
                 } onCancel: {
                     probe.value.cancel()
@@ -181,6 +187,9 @@ final class DeviceConnection {
                 }
                 if tunnelThroughLocalNetwork != result.localNetwork {
                     tunnelThroughLocalNetwork = result.localNetwork
+                }
+                if directFound != result.direct {
+                    directFound = result.direct
                 }
                 if let failure = result.failure, failure != reportedFailure {
                     Self.logger.notice("Look for the tunnel: \(failure, privacy: .public)")
