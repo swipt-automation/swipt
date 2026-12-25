@@ -72,12 +72,17 @@ build_ios_ipa: lib
 	bun dev frameworks
 	$(MAKE) archive_ios_ipa
 
+# Xcode writes a new timestamp and new random names into every Assets.car it compiles, so CI passes ASSETS_CAR
+# to keep shipping the same file until the assets change.
 archive_ios_ipa: runtime_bundle
 	rm -rf build/Swipt-iOS.xcarchive build/Payload build/Swipt.ipa
 	xcodebuild archive -skipMacroValidation -derivedDataPath build/DerivedData $(XCODEBUILD_FLAGS) -scheme Swipt -configuration Release -destination 'generic/platform=iOS' -archivePath build/Swipt-iOS.xcarchive \
 		CODE_SIGNING_ALLOWED=NO | xcbeautify
 	mkdir build/Payload
 	cp -R build/Swipt-iOS.xcarchive/Products/Applications/Swipt.app build/Payload/
+ifdef ASSETS_CAR
+	if [ -f $(ASSETS_CAR) ]; then cp $(ASSETS_CAR) build/Payload/Swipt.app/Assets.car; else cp build/Payload/Swipt.app/Assets.car $(ASSETS_CAR); fi
+endif
 	rm -rf build/Payload/Swipt.app/Frameworks/*.framework/{Headers,PrivateHeaders,Modules}
 	cd build && { \
 		find Payload/Swipt.app/DeveloperDiskImage -mindepth 1 | LC_ALL=C sort; \

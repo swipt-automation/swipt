@@ -243,9 +243,15 @@ jobs:
           path: ${{ runner.temp }}/CompilationCache
           key: swift-ios-${{ steps.xcode.outputs.build }}-${{ hashFiles('Swipt/**', 'Swipt.xcodeproj/**', 'bun.lock', 'internal/automation/runtime/patches/**', 'internal/automation/runtime/modules/**', 'Frameworks/LibSwipt.xcframework/ios-arm64/LibSwipt.framework/Headers/**', 'Frameworks/LibSwipt.xcframework/ios-arm64/LibSwipt.framework/Modules/**') }}
           restore-keys: swift-ios-${{ steps.xcode.outputs.build }}-
+      - name: Cache asset catalog
+        uses: actions/cache@v4
+        with:
+          path: build/Assets.car
+          key: assets-ios-${{ steps.xcode.outputs.build }}-${{ hashFiles('Swipt/Resources/AppIcon.icon/**', 'Swipt/Assets.xcassets/**', 'Swipt.xcodeproj/project.pbxproj') }}
       - name: Build
         run: make archive_ios_ipa icon
         env:
+          ASSETS_CAR: build/Assets.car
           XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages SWIPT_VERSION=${{ needs.calculate_version.outputs.version }} SWIPT_BUILD=${{ needs.calculate_version.outputs.build_number }} COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/CompilationCache COMPILATION_CACHE_LIMIT_SIZE=2G
       - name: Package dSYMs
         run: ditto -c -k --keepParent build/Swipt-iOS.xcarchive/dSYMs build/Swipt-iOS.dSYMs.zip
