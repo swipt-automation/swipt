@@ -112,6 +112,9 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
         with:
           fetch-depth: 1
+      - name: Select Xcode
+        if: steps.library.outputs.cache-hit != 'true'
+        run: .github/select_xcode.sh
       - name: Get Go version
         id: go
         if: steps.library.outputs.cache-hit != 'true'
@@ -157,6 +160,8 @@ jobs:
         with:
           fetch-depth: 1
           submodules: true
+      - name: Select Xcode
+        run: .github/select_xcode.sh
       - name: Get Xcode version
         id: xcode
         run: echo "build=$(xcodebuild -version | tail -1 | cut -d ' ' -f 3)" >> "$GITHUB_OUTPUT"
@@ -435,6 +440,9 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
         with:
           fetch-depth: 1
+      - name: Select Xcode
+        if: ${{ startsWith(matrix.target, 'darwin-') }}
+        run: .github/select_xcode.sh
       - name: Get Go version
         id: go
         run: |-
