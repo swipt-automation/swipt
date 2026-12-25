@@ -18,6 +18,7 @@ import (
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
 	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
+	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
 	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/fault"
@@ -579,6 +580,26 @@ func watchDarwinNotifications(ctx context.Context, call *operation, publish func
 	go func() {
 		ended(phone.WatchDarwinNotifications(ctx, names, func(event device.DarwinNotification) {
 			publish(map[string]any{"name": event.Name, "time": event.Time.UnixMilli()})
+		}))
+	}()
+	return nil
+}
+
+func watchLogEntries(ctx context.Context, call *operation, publish func(any), ended func(error)) error {
+	var options struct {
+		Predicate    string `json:"predicate"`
+		MinimumLevel string `json:"minimumLevel"`
+	}
+	if err := call.decode(0, &options); err != nil {
+		return err
+	}
+	phone := call.phone()
+	go func() {
+		ended(phone.WatchLog(ctx, options.Predicate, options.MinimumLevel, func(entry instruments.LogEntry) {
+			publish(map[string]any{
+				"time": entry.At.UnixMilli(), "process": entry.Process, "pid": entry.PID, "level": entry.Level,
+				"subsystem": entry.Subsystem, "category": entry.Category, "message": entry.Message,
+			})
 		}))
 	}()
 	return nil

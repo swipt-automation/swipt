@@ -9,6 +9,8 @@ import type {
   IORegistryMatching,
   IORegistryProperties,
   IORegistryState,
+  LogEntry,
+  LogLevel,
   NewPasteboardItem,
   PasteboardItem,
   SimulatedLocation,
@@ -101,6 +103,37 @@ export const darwinNotifications = (
     [names],
     signalOf(check(options, [])),
     (value) => Object.freeze(value as DarwinNotification),
+  );
+};
+const logLevels: readonly LogLevel[] = [
+  "debug",
+  "info",
+  "default",
+  "error",
+  "fault",
+];
+
+export const logEntries = (
+  options?: Options & {
+    readonly predicate?: string;
+    readonly minimumLevel?: LogLevel;
+  },
+) => {
+  const { predicate = "", minimumLevel = "default" } = optionsOf(options, [
+    "predicate",
+    "minimumLevel",
+  ]);
+  if (typeof predicate !== "string") {
+    throw new TypeError("the predicate must be a string");
+  }
+  if (!logLevels.includes(minimumLevel as LogLevel)) {
+    throw new TypeError(`minimumLevel must be one of ${logLevels.join(", ")}`);
+  }
+  return subscribe<LogEntry>(
+    "device.logEntries",
+    [{ predicate, minimumLevel }],
+    signalOf(options),
+    (value) => Object.freeze(value as LogEntry),
   );
 };
 

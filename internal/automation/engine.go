@@ -98,6 +98,7 @@ type subscription struct {
 	cancel  context.CancelFunc
 	exec    *execution
 	queue   bool
+	unread  chan struct{}
 	access  sync.Mutex
 	values  []any
 	failure error
@@ -588,15 +589,20 @@ func (e *engine) subscribe(arguments []jsc.Value) (any, error) {
 		return nil, E.Cause(err, "decode the arguments of ", kind)
 	}
 	ctx, cancel := context.WithCancel(e.current.ctx)
-	it := &subscription{cancel: cancel, exec: e.current, queue: keep == "all"}
+	it := &subscription{cancel: cancel, exec: e.current, queue: keep == "all", unread: make(chan struct{}, streamBacklog)}
 	e.subscriptions[id] = it
 	publish := func(value any, failure error) {
+		if it.queue && failure == nil {
+			select {
+			case it.unread <- struct{}{}:
+			case <-ctx.Done():
+				return
+			}
+		}
 		it.access.Lock()
 		switch {
 		case failure != nil:
 			it.failure = failure
-		case it.queue && len(it.values) >= streamBacklog:
-			it.failure = E.New("the stream ended with ", streamBacklog, " events unread")
 		case it.queue:
 			it.values = append(it.values, value)
 		default:
@@ -638,6 +644,11 @@ func (e *engine) flush() error {
 		values, failure := it.values, it.failure
 		it.values, it.failure = nil, nil
 		it.access.Unlock()
+		if it.queue {
+			for range values {
+				<-it.unread
+			}
+		}
 		if len(values) == 0 && failure == nil {
 			continue
 		}

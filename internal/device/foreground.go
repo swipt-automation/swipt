@@ -25,6 +25,7 @@ import (
 const (
 	appStatesBacklog = 250 * time.Millisecond
 	recentFront      = 250 * time.Millisecond
+	rolesInterval    = 10 * time.Millisecond
 )
 
 // SpringBoard posted SubstantialTransition as the app in front changed, also
@@ -513,7 +514,9 @@ func (f *remoteForeground) follow(ctx context.Context) {
 func (f *remoteForeground) followRoles(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	tap, err := instruments.DialLogStream(ctx, ctx, f.device, rolePredicate)
+	tap, err := instruments.DialLogStream(ctx, ctx, f.device, instruments.LogOptions{
+		Predicate: rolePredicate, MinimumLevel: instruments.LogDefault, Interval: rolesInterval, Heartbeats: true,
+	})
 	if err != nil {
 		f.conn.logger.Debug(E.Cause(err, "tap the roles"))
 	}

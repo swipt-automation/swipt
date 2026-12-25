@@ -69,6 +69,7 @@ type backend interface {
 	BacklightState(ctx context.Context) (string, error)
 	Locked(ctx context.Context) (bool, error)
 	ObserveNotifications(ctx context.Context, names []string, ready func(), notify func(name string)) error
+	WatchLog(ctx context.Context, options instruments.LogOptions, emit func(instruments.LogEntry)) error
 	IORegistryProperties(ctx context.Context, matching diagnostics.Matching) (map[string]any, error)
 	IORegistryEntries(ctx context.Context, matching diagnostics.Matching) ([]diagnostics.RegistryEntry, error)
 

@@ -75,6 +75,7 @@ var deviceSubscriptions = map[string]subscriptionFunc{
 	"device.state":               watchDeviceState,
 	"device.applicationEvents":   watchApplicationEvents,
 	"device.darwinNotifications": watchDarwinNotifications,
+	"device.logEntries":          watchLogEntries,
 	"process.resourceUsage":      watchResourceUsage,
 }
 

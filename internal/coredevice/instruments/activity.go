@@ -5,12 +5,15 @@ import (
 	"context"
 	"encoding/binary"
 	"math"
+	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/swipt-automation/swipt/internal/coredevice"
 	"github.com/swipt-automation/swipt/internal/coredevice/dtx"
@@ -22,21 +25,62 @@ const (
 )
 
 // The configuration follows pymobiledevice3 9537c0a,
-// pymobiledevice3/services/dvt/instruments/activity_trace_tap.py:370-385,
-// except for predicate and ur.
-func activityConfig(predicate string) map[string]any {
+// pymobiledevice3/services/dvt/instruments/activity_trace_tap.py:370-385. The
+// tap has processes log info and debug messages for it unless excludeInfo and
+// excludeDebug are set, and leaves signposts out only when onlySignposts and
+// signpostsAndLogs are both unset (iOS 27.3 24C5037i:
+// DVTInstrumentsFoundation 0x267132270..0x2671322b0, 0x2671176d0..0x267117748;
+// LoggingSupport 0x1c3d54a5c, 0x1c3d54ae4).
+func activityConfig(options LogOptions) map[string]any {
 	return map[string]any{
 		"bm": int64(0), "combineDataScope": int64(0), "machTimebaseDenom": int64(3), "machTimebaseNumer": int64(125),
-		"onlySignposts": int64(0), "pidToInjectCombineDYLIB": "-1", "predicate": predicate, "signpostsAndLogs": int64(1),
+		"onlySignposts": int64(0), "pidToInjectCombineDYLIB": "-1", "predicate": options.Filter(), "signpostsAndLogs": int64(0),
+		"excludeInfo": !options.Includes(LogInfo), "excludeDebug": !options.Includes(LogDebug),
 		"trackPidToExecNameMapping": true, "enableHTTPArchiveLogging": false, "targetPID": int64(-3),
-		"trackExpiredPIDs": int64(1), "ur": int64(10),
+		"trackExpiredPIDs": int64(1), "ur": options.Interval.Milliseconds(), "nohb": !options.Heartbeats,
 	}
+}
+
+const (
+	LogDebug   = "debug"
+	LogInfo    = "info"
+	LogDefault = "default"
+	LogError   = "error"
+	LogFault   = "fault"
+)
+
+var LogLevels = []string{LogDebug, LogInfo, LogDefault, LogError, LogFault}
+
+type LogOptions struct {
+	Predicate    string
+	MinimumLevel string
+	Interval     time.Duration
+	Heartbeats   bool
+}
+
+func (o LogOptions) Includes(level string) bool {
+	return slices.Index(LogLevels, level) >= slices.Index(LogLevels, o.MinimumLevel)
+}
+
+func (o LogOptions) Filter() string {
+	if o.Includes(LogDefault) {
+		return o.Predicate
+	}
+	levels := strings.Join(common.Map(common.Filter(LogLevels, o.Includes), func(it string) string { return "messageType == " + it }), " OR ")
+	if o.Predicate == "" {
+		return levels
+	}
+	return "(" + o.Predicate + ") AND (" + levels + ")"
 }
 
 type LogEntry struct {
 	PID        uint64
+	Process    string
 	At         time.Time
 	Continuous uint64
+	Level      string
+	Subsystem  string
+	Category   string
 	Message    string
 }
 
@@ -53,7 +97,7 @@ type LogStream struct {
 	err       error
 }
 
-func DialLogStream(ctx, owner context.Context, device *coredevice.Device, predicate string) (*LogStream, error) {
+func DialLogStream(ctx, owner context.Context, device *coredevice.Device, options LogOptions) (*LogStream, error) {
 	conn, err := device.DialService(ctx, serviceName)
 	if err != nil {
 		return nil, E.Cause(err, "instruments: connect")
@@ -76,7 +120,7 @@ func DialLogStream(ctx, owner context.Context, device *coredevice.Device, predic
 		s.Close()
 		return nil, E.Cause(err, "instruments: open ", activityService)
 	}
-	if err = dtxConn.Notify(ctx, activityChannel, "setConfig:", activityConfig(predicate)); err == nil {
+	if err = dtxConn.Notify(ctx, activityChannel, "setConfig:", activityConfig(options)); err == nil {
 		err = dtxConn.Notify(ctx, activityChannel, "start")
 	}
 	if err != nil {
@@ -175,11 +219,13 @@ const (
 	opDebug                 = 0x6B
 )
 
-type activityTable struct {
-	columns []string
-	process int
-	time    int
-	message int
+type activityTable []string
+
+func (t activityTable) cell(row []any, column string) any {
+	if index := slices.Index(t, column); index >= 0 {
+		return row[index]
+	}
+	return nil
 }
 
 type DeviceClock struct {
@@ -373,79 +419,44 @@ func (d *activityDecoder) defineTable() error {
 		return err
 	}
 	columns, _ := items[3].([]any)
-	table := activityTable{process: -1, time: -1, message: -1}
-	for index, column := range columns {
-		name := cString(column)
-		table.columns = append(table.columns, name)
-		switch name {
-		case "process":
-			table.process = index
-		case "time":
-			table.time = index
-		case "message":
-			table.message = index
-		}
-	}
-	d.tables = append(d.tables, table)
+	d.tables = append(d.tables, common.Map(columns, func(it any) string { return cString(it) }))
 	return nil
 }
 
+// The tap gives a message without a subsystem the name of its sender in place
+// of one, and a message without a category "Default" (iOS 27.3 24C5037i
+// DVTInstrumentsFoundation 0x26711414c..0x2671141dc).
 func (d *activityDecoder) endRow(index int) (LogEntry, bool, error) {
 	if index >= len(d.tables) {
 		return LogEntry{}, false, E.New("row of table ", index, " of ", len(d.tables))
 	}
 	table := d.tables[index]
-	row, err := d.pop(len(table.columns))
-	if err != nil || table.message < 0 {
+	row, err := d.pop(len(table))
+	if err != nil {
 		return LogEntry{}, false, err
 	}
-	entry := LogEntry{At: time.Now()}
-	if table.process >= 0 {
-		if process, _ := row[table.process].([]any); len(process) > 0 {
-			entry.PID = littleEndian(process[0])
+	if !slices.Contains(table, "message") {
+		return LogEntry{}, false, nil
+	}
+	entry := LogEntry{
+		Process: path.Base(cString(table.cell(row, "process-image-path"))), At: time.Now(),
+		Level: strings.ToLower(cString(table.cell(row, "message-type"))),
+	}
+	if process, _ := table.cell(row, "process").([]any); len(process) > 0 {
+		entry.PID = littleEndian(process[0])
+	}
+	if stamp, isBytes := table.cell(row, "time").([]byte); isBytes {
+		entry.Continuous = littleEndian(stamp)
+		if d.clock != nil {
+			entry.At = d.clock.Time(entry.Continuous)
 		}
 	}
-	if table.time >= 0 {
-		if stamp, isBytes := row[table.time].([]byte); isBytes {
-			entry.Continuous = littleEndian(stamp)
-			if d.clock != nil {
-				entry.At = d.clock.Time(entry.Continuous)
-			}
-		}
+	if subsystem := cString(table.cell(row, "subsystem")); subsystem != path.Base(cString(table.cell(row, "sender-image-path"))) {
+		entry.Subsystem, entry.Category = subsystem, cString(table.cell(row, "category"))
 	}
-	items, _ := row[table.message].([]any)
-	entry.Message = compose(items)
+	items, _ := table.cell(row, "message").([]any)
+	entry.Message = compose(items, cString(table.cell(row, "format-string")))
 	return entry, true, nil
-}
-
-// A record's message is a list of typed items: narrative text, and arguments
-// such as string, private and uint64 ones (pymobiledevice3 9537c0a,
-// pymobiledevice3/services/dvt/instruments/activity_trace_tap.py:216-302).
-func compose(items []any) string {
-	var builder strings.Builder
-	for _, item := range items {
-		pair, _ := item.([]any)
-		if len(pair) < 2 {
-			continue
-		}
-		kind := cString(pair[0])
-		data, _ := pair[1].([]byte)
-		switch {
-		case kind == "narrative-text":
-			builder.WriteString(strings.ReplaceAll(cString(data), "%%", "%"))
-		case kind == "string":
-			builder.WriteString(cString(data))
-		case kind == "private":
-			builder.WriteString("<private>")
-		case strings.HasPrefix(kind, "uint64") && strings.Contains(kind, "hex"):
-			builder.WriteString(strconv.FormatUint(littleEndian(data), 16))
-		case strings.HasPrefix(kind, "uint64"):
-			builder.WriteString(strconv.FormatUint(littleEndian(data), 10))
-		default:
-			builder.WriteString("<" + kind + ">")
-		}
-	}
-	return strings.TrimRight(builder.String(), " \t\n")
 }
 
 func cString(value any) string {

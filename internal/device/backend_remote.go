@@ -111,6 +111,27 @@ func (b *remoteBackend) ObserveNotifications(ctx context.Context, names []string
 	}
 }
 
+func (b *remoteBackend) WatchLog(ctx context.Context, options instruments.LogOptions, emit func(instruments.LogEntry)) error {
+	stream, err := instruments.DialLogStream(ctx, ctx, b.Device, options)
+	if err != nil {
+		return err
+	}
+	defer stream.Close()
+	for {
+		select {
+		case entry := <-stream.Entries():
+			emit(entry)
+		case <-stream.Done():
+			if err = stream.Err(); err == nil {
+				err = E.New("the log stream ended")
+			}
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
 func (b *remoteBackend) IORegistryProperties(ctx context.Context, matching diagnostics.Matching) (map[string]any, error) {
 	return diagnostics.IORegistryProperties(ctx, b.Device, matching)
 }

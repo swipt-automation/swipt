@@ -39,6 +39,18 @@ export interface DarwinNotification {
   readonly time: number;
 }
 
+export type LogLevel = "debug" | "info" | "default" | "error" | "fault";
+
+export interface LogEntry {
+  readonly time: number;
+  readonly process: string;
+  readonly pid: number;
+  readonly level: LogLevel;
+  readonly subsystem: string;
+  readonly category: string;
+  readonly message: string;
+}
+
 export type IORegistryValue =
   | string
   | number
@@ -123,6 +135,13 @@ export declare function darwinNotifications(
   names: readonly string[],
   options?: CallOptions,
 ): AsyncIterable<DarwinNotification>;
+/** @available apiLevel 10 */
+export declare function logEntries(
+  options?: CallOptions & {
+    readonly predicate?: string;
+    readonly minimumLevel?: LogLevel;
+  },
+): AsyncIterable<LogEntry>;
 /** @available apiLevel 9 */
 export declare const ioRegistry: {
   properties(
