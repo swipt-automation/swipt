@@ -3,6 +3,7 @@ package pasteboard
 import (
 	"context"
 	"errors"
+	"math"
 
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/swipt-automation/swipt/internal/coredevice/rsd"
@@ -75,7 +76,7 @@ func (c *Client) watch(ctx context.Context, conn *rsd.PlistConn, last *change, r
 }
 
 func (c *Client) check(ctx context.Context, last *change, changed func(Snapshot)) {
-	snapshot, err := c.readLocal(ctx)
+	snapshot, err := c.pull(ctx, policyThreshold(math.MaxInt64))
 	if errors.Is(err, ErrRefused) {
 		c.logger.Debug("the device refused to share a pasteboard change")
 		return

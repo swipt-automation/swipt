@@ -3,6 +3,7 @@ package device
 import (
 	"context"
 	"errors"
+	"math"
 	"sync"
 
 	E "github.com/sagernet/sing/common/exceptions"
@@ -107,7 +108,7 @@ func (c *clipboardBridge) read(ctx context.Context) (*rfb.Clipboard, error) {
 	if a == nil {
 		return nil, fault.ErrDisconnected
 	}
-	snapshot, err := a.pasteboard.Read(ctx)
+	snapshot, err := a.pasteboard.Read(ctx, math.MaxInt64)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +154,7 @@ func (q *hidQueue) writeClipboard(a *conn, clipboard *rfb.Clipboard) {
 		q.connection.clip.written(a, clipboard, err)
 	}
 	if text, found := clipboard.Text(); found {
-		if err := board.WriteText(a.ctx, text, written); err != nil {
+		if err := board.Write(a.ctx, []pasteboard.Item{pasteboard.TextItem(text)}, written); err != nil {
 			written(err)
 		}
 		return
@@ -162,7 +163,7 @@ func (q *hidQueue) writeClipboard(a *conn, clipboard *rfb.Clipboard) {
 		for _, item := range clipboard.Items {
 			for _, flavor := range item.Flavors {
 				if flavor.Type == imageType && !flavor.Promise && len(flavor.Data) > 0 {
-					if err := board.WriteImage(a.ctx, imageType, flavor.Data, written); err != nil {
+					if err := board.Write(a.ctx, []pasteboard.Item{pasteboard.ImageItem(imageType, flavor.Data)}, written); err != nil {
 						written(err)
 					}
 					return

@@ -3,13 +3,17 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// data is NULL for a representation above the maximum size, and size is -1 for
+// one that UIPasteboard has no data for.
 typedef struct {
-    char **types;
-    size_t type_count;
-    char **data_types;
-    void **data;
-    size_t *data_lengths;
-    size_t data_count;
+    char *type;
+    void *data;
+    int64_t size;
+} swipt_local_pb_representation;
+
+typedef struct {
+    swipt_local_pb_representation *representations;
+    size_t count;
 } swipt_local_pb_item;
 
 typedef struct {
@@ -19,12 +23,6 @@ typedef struct {
 } swipt_local_pb_snapshot;
 
 int64_t swipt_local_pb_change_count(void);
-void swipt_local_pb_read(
-    const char *const *text_types,
-    size_t text_count,
-    const char *const *image_types,
-    size_t image_count,
-    swipt_local_pb_snapshot *out
-);
-void swipt_local_pb_snapshot_free(swipt_local_pb_snapshot *snapshot);
-int64_t swipt_local_pb_write(const char *const *types, size_t type_count, const void *data, size_t length);
+void swipt_local_pb_read(int64_t maximum_size, swipt_local_pb_snapshot *out);
+int64_t swipt_local_pb_write(const swipt_local_pb_item *items, size_t count);
+void swipt_local_pb_items_free(swipt_local_pb_item *items, size_t count);

@@ -83,11 +83,14 @@ var (
 // The DDI's CoreDeviceUtilities declares these as
 // PasteboardDataInclusionPolicy cases and Codable keys (CoreDeviceUtilities
 // 651.13.2, DDI 27A9266e, UUID 93303947-1F03-3EF7-8EB1-2AF348389899, field
-// descriptor 0x475a30, sub_2d2cc8 0x2d2cc8..0x2d2d80).
-var (
-	policyPromiseSecondary = map[string]any{"promiseSecondary": map[string]any{}}
-	policyAllPromised      = map[string]any{"allPromised": map[string]any{}}
-)
+// descriptor 0x475a30, sub_2d2cc8 0x2d2cc8..0x2d2d80). thresholdData answers
+// the size in place of the data above its bytes (iOS 27.4 24D5036l, DDI
+// 27.2.1).
+var policyAllPromised = map[string]any{"allPromised": map[string]any{}}
+
+func policyThreshold(maximumSize int64) map[string]any {
+	return map[string]any{"thresholdData": map[string]any{"bytes": maximumSize}}
+}
 
 type Client struct {
 	ctx    context.Context
@@ -118,6 +121,19 @@ type Snapshot struct {
 type Item struct {
 	Types []string
 	Data  map[string][]byte
+	Sizes map[string]int64
+}
+
+func TextItem(text string) Item {
+	item := Item{Types: textTypes, Data: make(map[string][]byte, len(textTypes))}
+	for _, textType := range textTypes {
+		item.Data[textType] = []byte(text)
+	}
+	return item
+}
+
+func ImageItem(imageType string, image []byte) Item {
+	return Item{Types: []string{imageType}, Data: map[string][]byte{imageType: image}}
 }
 
 // CoreDeviceUtilities reads UIPasteboard.changeCount into snapshot metadata
@@ -236,59 +252,37 @@ func (s Snapshot) Synced() bool {
 	return slices.ContainsFunc(s.Items, func(item Item) bool { return slices.Contains(item.Types, typeSynced) })
 }
 
-func (c *Client) Read(ctx context.Context) (Snapshot, error) {
-	snapshot, err := c.readLocal(ctx)
+func (c *Client) Read(ctx context.Context, maximumSize int64) (Snapshot, error) {
+	snapshot, err := c.pull(ctx, policyThreshold(maximumSize))
 	if errors.Is(err, ErrRefused) {
-		return c.readSynced(ctx, err)
+		return c.readSynced(ctx, maximumSize, err)
 	}
 	return snapshot, err
 }
 
-// promiseSecondary includes the data of only the first type of an item (iOS
-// 27.4 24D5036l, DDI 27.2.1).
-func (c *Client) readLocal(ctx context.Context) (Snapshot, error) {
-	snapshot, err := c.pull(ctx, policyPromiseSecondary)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	for index, item := range snapshot.Items {
-		promised := common.Filter(textTypes, func(it string) bool { return slices.Contains(item.Types, it) })
-		if len(promised) == 0 || common.Any(promised, func(it string) bool { return item.Data[it] != nil }) {
-			continue
-		}
-		err = c.resolve(ctx, func(resolve resolver) error {
-			data, found, err := resolve(index, promised[0])
-			if found {
-				if item.Data == nil {
-					item.Data = make(map[string][]byte)
-				}
-				item.Data[promised[0]] = data
-				snapshot.Items[index] = item
-			}
-			return err
-		})
-		if err != nil {
-			return Snapshot{}, err
-		}
-	}
-	return snapshot, nil
-}
+// dtpasteboardd refuses a PULL of synced content but answers RESOLVE for it,
+// which needs the type and has no way to list the types (iOS 27.4 24D5036l, DDI
+// 27.2.1).
+var syncedTypes = slices.Concat(
+	[]string{"com.apple.flat-rtfd", "public.rtf", "public.html", TypeWebArchive, "public.url"},
+	textTypes,
+	common.Map(imageMIMETypes, func(it struct{ uti, mime string }) string { return it.uti }),
+	[]string{"com.adobe.pdf", "public.vcard"},
+)
 
-// dtpasteboardd refuses a PULL of synced content but answers RESOLVE for it
-// (iOS 27.4 24D5036l, DDI 27.2.1).
-func (c *Client) readSynced(ctx context.Context, refusal error) (Snapshot, error) {
-	item := Item{Data: make(map[string][]byte)}
+func (c *Client) readSynced(ctx context.Context, maximumSize int64, refusal error) (Snapshot, error) {
+	var item Item
 	err := c.resolve(ctx, func(resolve resolver) error {
-		_, synced, err := resolve(0, typeSynced)
+		marker, synced, err := resolve(typeSynced)
 		if err != nil {
 			return err
 		}
 		if !synced {
 			return refusal
 		}
-		item.Types = append(item.Types, typeSynced)
+		item = Item{Types: []string{typeSynced}, Data: map[string][]byte{typeSynced: marker}, Sizes: make(map[string]int64)}
 		for _, concealedType := range concealedTypes {
-			_, concealed, err := resolve(0, concealedType)
+			_, concealed, err := resolve(concealedType)
 			if err != nil {
 				return err
 			}
@@ -296,15 +290,19 @@ func (c *Client) readSynced(ctx context.Context, refusal error) (Snapshot, error
 				return refusal
 			}
 		}
-		for _, textType := range textTypes {
-			data, found, err := resolve(0, textType)
+		for _, syncedType := range syncedTypes {
+			data, found, err := resolve(syncedType)
 			if err != nil {
 				return err
 			}
-			if found {
-				item.Types = append(item.Types, textType)
-				item.Data[textType] = data
-				return nil
+			if !found {
+				continue
+			}
+			item.Types = append(item.Types, syncedType)
+			if size := int64(len(data)); size > maximumSize {
+				item.Sizes[syncedType] = size
+			} else {
+				item.Data[syncedType] = data
 			}
 		}
 		return nil
@@ -315,7 +313,7 @@ func (c *Client) readSynced(ctx context.Context, refusal error) (Snapshot, error
 	return Snapshot{Items: []Item{item}}, nil
 }
 
-type resolver func(index int, itemType string) (data []byte, found bool, err error)
+type resolver func(itemType string) (data []byte, found bool, err error)
 
 func (c *Client) resolve(ctx context.Context, use func(resolve resolver) error) error {
 	ctx, cancel := c.operationContext(ctx)
@@ -328,11 +326,11 @@ func (c *Client) resolve(ctx context.Context, use func(resolve resolver) error) 
 		return E.Cause(err, "pasteboard")
 	}
 	defer conn.Close()
-	return use(func(index int, itemType string) ([]byte, bool, error) {
+	return use(func(itemType string) ([]byte, bool, error) {
 		reply, err := conn.Request(ctx, map[string]any{
 			"command":        "RESOLVE",
 			"pasteboardName": general,
-			"itemIndex":      int64(index),
+			"itemIndex":      int64(0),
 			"type":           itemType,
 		})
 		if err != nil {
@@ -377,26 +375,7 @@ func (c *Client) pull(ctx context.Context, policy map[string]any) (Snapshot, err
 	return snapshotReply(reply, "PULL_REPLY")
 }
 
-func (c *Client) WriteText(ctx context.Context, text string, written func(error)) error {
-	data := make(map[string]any, len(textTypes))
-	for _, textType := range textTypes {
-		data[textType] = map[string]any{"data": []byte(text)}
-	}
-	return c.write(ctx, []any{map[string]any{"types": textTypes, "data": data}}, written)
-}
-
-func (c *Client) WriteImage(ctx context.Context, imageType string, image []byte, written func(error)) error {
-	return c.write(ctx, []any{map[string]any{
-		"types": []string{imageType},
-		"data":  map[string]any{imageType: map[string]any{"data": image}},
-	}}, written)
-}
-
-func (c *Client) Clear(ctx context.Context, written func(error)) error {
-	return c.write(ctx, []any{}, written)
-}
-
-func (c *Client) write(ctx context.Context, items []any, written func(error)) error {
+func (c *Client) Write(ctx context.Context, items []Item, written func(error)) error {
 	ctx, cancel := c.operationContext(ctx)
 	defer cancel()
 	conn, err := c.device.DialXPC(ctx, service)
@@ -411,7 +390,13 @@ func (c *Client) write(ctx context.Context, items []any, written func(error)) er
 	err = conn.Send(map[string]any{
 		"command":        "SET",
 		"pasteboardName": general,
-		"items":          items,
+		"items": common.Map(items, func(item Item) any {
+			data := make(map[string]any, len(item.Data))
+			for itemType, content := range item.Data {
+				data[itemType] = map[string]any{"data": content}
+			}
+			return map[string]any{"types": item.Types, "data": data}
+		}),
 		"sourceMetadata": c.sourceMetadata(),
 	}, true)
 	if !stop() {
@@ -532,6 +517,11 @@ func parseSnapshot(pasteboard map[string]any) Snapshot {
 						item.Data = make(map[string][]byte)
 					}
 					item.Data[itemType] = data
+				} else if size, ok := representation["size"].(int64); ok {
+					if item.Sizes == nil {
+						item.Sizes = make(map[string]int64)
+					}
+					item.Sizes[itemType] = size
 				}
 			}
 			return item

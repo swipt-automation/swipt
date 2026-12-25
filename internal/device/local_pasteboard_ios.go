@@ -6,11 +6,13 @@ package device
 #cgo CFLAGS: -fmodules -fobjc-arc
 #cgo LDFLAGS: -framework Foundation -framework UIKit
 #include "local_pasteboard_ios.h"
+#include <stdlib.h>
 */
 import "C"
 
 import (
 	"context"
+	"math"
 	"sync"
 	"unsafe"
 
@@ -20,11 +22,6 @@ import (
 )
 
 const localPasteboardChanged = "com.apple.pasteboard.notify.changed"
-
-var (
-	localPasteboardTextTypes  = cStrings(pasteboard.TypeUTF8PlainText, pasteboard.TypePlainText, pasteboard.TypeText)
-	localPasteboardImageTypes = cStrings(append(clipboardImageTypes, pasteboard.TypeWebArchive)...)
-)
 
 type localPasteboard struct {
 	observe func(context.Context, []string, func(), func(string)) error
@@ -37,32 +34,28 @@ func (b *iosLocalBackend) NewPasteboard(context.Context) pasteboardClient {
 	return &localPasteboard{observe: b.ObserveNotifications, written: -1}
 }
 
-func (p *localPasteboard) Read(context.Context) (pasteboard.Snapshot, error) {
-	snapshot, _ := p.read()
+func (p *localPasteboard) Read(_ context.Context, maximumSize int64) (pasteboard.Snapshot, error) {
+	snapshot, _ := p.read(maximumSize)
 	if snapshot.Concealed() {
 		return pasteboard.Snapshot{}, E.Extend(pasteboard.ErrRefused, "the pasteboard holds a concealed item")
 	}
 	return snapshot, nil
 }
 
-func (p *localPasteboard) read() (pasteboard.Snapshot, int64) {
+func (p *localPasteboard) read(maximumSize int64) (pasteboard.Snapshot, int64) {
 	var out C.swipt_local_pb_snapshot
-	C.swipt_local_pb_read(
-		&localPasteboardTextTypes[0], C.size_t(len(localPasteboardTextTypes)),
-		&localPasteboardImageTypes[0], C.size_t(len(localPasteboardImageTypes)),
-		&out,
-	)
-	defer C.swipt_local_pb_snapshot_free(&out)
+	C.swipt_local_pb_read(C.int64_t(maximumSize), &out)
+	defer C.swipt_local_pb_items_free(out.items, out.count)
 	items := common.Map(unsafe.Slice(out.items, out.count), func(entry C.swipt_local_pb_item) pasteboard.Item {
-		item := pasteboard.Item{
-			Types: common.Map(unsafe.Slice(entry.types, entry.type_count), func(it *C.char) string { return C.GoString(it) }),
-			Data:  make(map[string][]byte, int(entry.data_count)),
-		}
-		dataTypes := unsafe.Slice(entry.data_types, entry.data_count)
-		data := unsafe.Slice(entry.data, entry.data_count)
-		lengths := unsafe.Slice(entry.data_lengths, entry.data_count)
-		for i := range dataTypes {
-			item.Data[C.GoString(dataTypes[i])] = C.GoBytes(data[i], C.int(lengths[i]))
+		item := pasteboard.Item{Data: make(map[string][]byte), Sizes: make(map[string]int64)}
+		for _, representation := range unsafe.Slice(entry.representations, entry.count) {
+			itemType := C.GoString(representation._type)
+			item.Types = append(item.Types, itemType)
+			if representation.data != nil {
+				item.Data[itemType] = C.GoBytes(representation.data, C.int(representation.size))
+			} else if representation.size >= 0 {
+				item.Sizes[itemType] = int64(representation.size)
+			}
 		}
 		return item
 	})
@@ -89,7 +82,7 @@ func (p *localPasteboard) Watch(ctx context.Context, changed func(pasteboard.Sna
 				continue
 			}
 			var snapshot pasteboard.Snapshot
-			snapshot, last = p.read()
+			snapshot, last = p.read(math.MaxInt64)
 			p.access.Lock()
 			own := last == p.written
 			p.access.Unlock()
@@ -102,28 +95,23 @@ func (p *localPasteboard) Watch(ctx context.Context, changed func(pasteboard.Sna
 	}
 }
 
-func (p *localPasteboard) WriteText(_ context.Context, text string, written func(error)) error {
-	p.write(localPasteboardTextTypes, []byte(text))
-	written(nil)
-	return nil
-}
-
-func (p *localPasteboard) WriteImage(_ context.Context, imageType string, data []byte, written func(error)) error {
-	types := cStrings(imageType)
-	defer freeCStrings(types)
-	p.write(types, data)
-	written(nil)
-	return nil
-}
-
-func (p *localPasteboard) Clear(_ context.Context, written func(error)) error {
-	p.write(nil, nil)
-	written(nil)
-	return nil
-}
-
-func (p *localPasteboard) write(types []*C.char, data []byte) {
+func (p *localPasteboard) Write(_ context.Context, items []pasteboard.Item, written func(error)) error {
+	count := C.size_t(len(items))
+	out := (*C.swipt_local_pb_item)(C.calloc(count, C.sizeof_swipt_local_pb_item))
+	defer C.swipt_local_pb_items_free(out, count)
+	entries := unsafe.Slice(out, count)
+	for i, item := range items {
+		entries[i].count = C.size_t(len(item.Types))
+		entries[i].representations = (*C.swipt_local_pb_representation)(C.calloc(entries[i].count, C.sizeof_swipt_local_pb_representation))
+		representations := unsafe.Slice(entries[i].representations, entries[i].count)
+		for j, itemType := range item.Types {
+			data := item.Data[itemType]
+			representations[j] = C.swipt_local_pb_representation{_type: C.CString(itemType), data: C.CBytes(data), size: C.int64_t(len(data))}
+		}
+	}
 	p.access.Lock()
-	defer p.access.Unlock()
-	p.written = int64(C.swipt_local_pb_write(unsafe.SliceData(types), C.size_t(len(types)), unsafe.Pointer(unsafe.SliceData(data)), C.size_t(len(data))))
+	p.written = int64(C.swipt_local_pb_write(out, count))
+	p.access.Unlock()
+	written(nil)
+	return nil
 }

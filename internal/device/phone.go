@@ -829,35 +829,27 @@ func (c *conn) backlight(ctx context.Context) (string, error) {
 	return state, nil
 }
 
-func (p *Phone) Clipboard(ctx context.Context) (string, bool, error) {
+func (p *Phone) Clipboard(ctx context.Context, maximumSize int64) (pasteboard.Snapshot, error) {
 	c, ctx, done, err := p.begin(ctx)
 	if err != nil {
-		return "", false, err
+		return pasteboard.Snapshot{}, err
 	}
 	defer done()
-	snapshot, err := c.pasteboard.Read(ctx)
+	snapshot, err := c.pasteboard.Read(ctx, maximumSize)
 	if errors.Is(err, pasteboard.ErrRefused) {
-		return "", false, E.New("the clipboard holds an item the device does not hand out, such as a copied password")
+		return pasteboard.Snapshot{}, E.New("the clipboard holds an item the device does not hand out, such as a copied password")
 	}
-	if err != nil {
-		return "", false, err
-	}
-	text, ok := snapshot.Text()
-	return text, ok, nil
+	return snapshot, err
 }
 
-func (p *Phone) SetClipboard(ctx context.Context, text *string) error {
+func (p *Phone) SetClipboard(ctx context.Context, items []pasteboard.Item) error {
 	c, ctx, done, err := p.begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer done()
 	written := make(chan error, 1)
-	if text == nil {
-		err = c.pasteboard.Clear(ctx, func(err error) { written <- err })
-	} else {
-		err = c.pasteboard.WriteText(ctx, *text, func(err error) { written <- err })
-	}
+	err = c.pasteboard.Write(ctx, items, func(err error) { written <- err })
 	if err != nil {
 		return err
 	}

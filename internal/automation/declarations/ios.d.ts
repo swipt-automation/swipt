@@ -1204,6 +1204,18 @@ declare module "@swipt/api/ios/device" {
     readonly maximumPower: number;
   }
 
+  export interface PasteboardItem {
+    readonly representations: readonly PasteboardRepresentation[];
+  }
+
+  export interface PasteboardRepresentation {
+    /** A uniform type identifier. */
+    readonly type: string;
+    readonly size: number;
+    /** Null when the size is above maximumSize. */
+    readonly data: Uint8Array | null;
+  }
+
   export interface SimulatedLocation {
     readonly latitude: number;
     readonly longitude: number;
@@ -1259,6 +1271,24 @@ declare module "@swipt/api/ios/device" {
   ): Promise<string | null>;
   export function setPasteboard(
     text: string | null,
+    options?: CallOptions,
+  ): Promise<void>;
+  /**
+   * Content that Universal Clipboard synced from another device has only common
+   * text, image and document types.
+   * @available apiLevel 7
+   */
+  export function pasteboardItems(
+    options?: CallOptions & { maximumSize?: number },
+  ): Promise<PasteboardItem[]>;
+  /** @available apiLevel 7 */
+  export function setPasteboardItems(
+    items: readonly {
+      readonly representations: readonly {
+        readonly type: string;
+        readonly data: Uint8Array;
+      }[];
+    }[],
     options?: CallOptions,
   ): Promise<void>;
 

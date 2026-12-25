@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"reflect"
 	"slices"
 	"strconv"
@@ -15,6 +16,7 @@ import (
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
+	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/fault"
 	"github.com/swipt-automation/swipt/internal/selector"
@@ -215,12 +217,14 @@ func deviceClipboard(ctx context.Context, call *operation) (any, error) {
 	if err := call.decode(0); err != nil {
 		return nil, err
 	}
-	phone := call.phone()
-	text, found, err := phone.Clipboard(ctx)
-	if err != nil || !found {
+	snapshot, err := call.phone().Clipboard(ctx, math.MaxInt64)
+	if err != nil {
 		return nil, err
 	}
-	return text, nil
+	if text, found := snapshot.Text(); found {
+		return text, nil
+	}
+	return nil, nil
 }
 
 func deviceSetClipboard(ctx context.Context, call *operation) (any, error) {
@@ -231,8 +235,70 @@ func deviceSetClipboard(ctx context.Context, call *operation) (any, error) {
 	if err := call.decode(0, &text); err != nil {
 		return nil, err
 	}
-	phone := call.phone()
-	return nil, phone.SetClipboard(ctx, text)
+	var items []pasteboard.Item
+	if text != nil {
+		items = append(items, pasteboard.TextItem(*text))
+	}
+	return nil, call.phone().SetClipboard(ctx, items)
+}
+
+type clipboardItem struct {
+	Representations []clipboardRepresentation `json:"representations"`
+}
+
+type clipboardRepresentation struct {
+	Type string  `json:"type"`
+	Size int64   `json:"size"`
+	Data *string `json:"data"`
+}
+
+func deviceClipboardItems(ctx context.Context, call *operation) (any, error) {
+	maximumSize := int64(math.MaxInt64)
+	if err := call.decode(0, &maximumSize); err != nil {
+		return nil, err
+	}
+	snapshot, err := call.phone().Clipboard(ctx, maximumSize)
+	if err != nil {
+		return nil, err
+	}
+	return common.Map(snapshot.Items, func(item pasteboard.Item) clipboardItem {
+		representations := make([]clipboardRepresentation, 0, len(item.Types))
+		for _, itemType := range item.Types {
+			if data, found := item.Data[itemType]; found {
+				key := call.engine.putBlob(data)
+				representations = append(representations, clipboardRepresentation{itemType, int64(len(data)), &key})
+			} else if size, found := item.Sizes[itemType]; found {
+				representations = append(representations, clipboardRepresentation{Type: itemType, Size: size})
+			}
+		}
+		return clipboardItem{representations}
+	}), nil
+}
+
+func deviceSetClipboardItems(ctx context.Context, call *operation) (any, error) {
+	var values []struct {
+		Representations []struct {
+			Type string `json:"type"`
+			Data string `json:"data"`
+		} `json:"representations"`
+	}
+	if err := call.decode(1, &values); err != nil {
+		return nil, err
+	}
+	items := make([]pasteboard.Item, 0, len(values))
+	for _, value := range values {
+		item := pasteboard.Item{Data: make(map[string][]byte, len(value.Representations))}
+		for _, representation := range value.Representations {
+			data, err := call.engine.takeBlob(representation.Data)
+			if err != nil {
+				return nil, err
+			}
+			item.Types = append(item.Types, representation.Type)
+			item.Data[representation.Type] = data
+		}
+		items = append(items, item)
+	}
+	return nil, call.phone().SetClipboard(ctx, items)
 }
 
 func deviceSetLocation(ctx context.Context, call *operation) (any, error) {

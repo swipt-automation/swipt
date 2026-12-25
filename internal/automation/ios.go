@@ -49,6 +49,8 @@ var deviceOperations = map[string]operationFunc{
 	"device.launchApplication":     screenAction(deviceLaunch),
 	"device.pasteboard":            deviceClipboard,
 	"device.setPasteboard":         deviceSetClipboard,
+	"device.pasteboardItems":       deviceClipboardItems,
+	"device.setPasteboardItems":    deviceSetClipboardItems,
 	"device.setSimulatedLocation":  deviceSetLocation,
 	"device.enableJIT":             deviceEnableJIT,
 	"input.tap":                    screenAction(deviceTap),
@@ -76,7 +78,7 @@ var deviceSubscriptions = map[string]subscriptionFunc{
 }
 
 var retriedOperations = []string{
-	"device.info", "device.state", "device.installedApplications", "device.applicationIcon", "device.pasteboard", "process.list",
+	"device.info", "device.state", "device.installedApplications", "device.applicationIcon", "device.pasteboard", "device.pasteboardItems", "process.list",
 	"accessibility.snapshot", "accessibility.find", "accessibility.changed",
 }
 

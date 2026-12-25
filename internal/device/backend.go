@@ -31,11 +31,9 @@ type hidInput interface {
 }
 
 type pasteboardClient interface {
-	Read(ctx context.Context) (pasteboard.Snapshot, error)
+	Read(ctx context.Context, maximumSize int64) (pasteboard.Snapshot, error)
 	Watch(ctx context.Context, changed func(pasteboard.Snapshot)) error
-	WriteText(ctx context.Context, text string, written func(error)) error
-	WriteImage(ctx context.Context, imageType string, data []byte, written func(error)) error
-	Clear(ctx context.Context, written func(error)) error
+	Write(ctx context.Context, items []pasteboard.Item, written func(error)) error
 }
 
 type sysmonStream interface {

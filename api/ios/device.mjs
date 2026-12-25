@@ -19,4 +19,6 @@ export const launchApplication = outside;
 export const enableJIT = outside;
 export const pasteboard = outside;
 export const setPasteboard = outside;
+export const pasteboardItems = outside;
+export const setPasteboardItems = outside;
 export const simulatedLocation = undefined;

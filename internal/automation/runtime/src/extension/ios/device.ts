@@ -5,6 +5,7 @@ import type {
   DeviceInfo,
   DisplayState,
   InstalledApplication,
+  PasteboardItem,
   PowerState,
   SimulatedLocation,
 } from "@swipt/api/ios/device";
@@ -12,6 +13,7 @@ import type {
 import { invoke, stream, subscribe } from "../async";
 import { handleOfURI } from "../files";
 import { imageResult, run } from "../image";
+import { native } from "../native";
 import { act, check, optionsOf, signalOf, type Options } from "../options";
 
 const state = <T>(name: string): ObservableState<T> =>
@@ -121,4 +123,63 @@ export const setPasteboard = (text: string | null, options?: Options) => {
     throw new TypeError("the text must be a string or null");
   }
   return act("device.setPasteboard", [text], check(options, []));
+};
+
+export const pasteboardItems = async (
+  options?: Options & { readonly maximumSize?: number },
+): Promise<PasteboardItem[]> => {
+  const { maximumSize } = optionsOf(options, ["maximumSize"]);
+  if (
+    maximumSize !== undefined &&
+    (!Number.isSafeInteger(maximumSize) || (maximumSize as number) < 0)
+  ) {
+    throw new TypeError("maximumSize must be a non-negative integer");
+  }
+  const items = await invoke<
+    {
+      representations: { type: string; size: number; data: string | null }[];
+    }[]
+  >("device.pasteboardItems", maximumSize === undefined ? [] : [maximumSize], {
+    signal: signalOf(options),
+  });
+  return items.map(({ representations }) => ({
+    representations: representations.map(({ type, size, data }) => ({
+      type,
+      size,
+      data: data === null ? null : native.take(data),
+    })),
+  }));
+};
+export const setPasteboardItems = async (
+  items: readonly {
+    readonly representations: readonly {
+      readonly type: string;
+      readonly data: Uint8Array;
+    }[];
+  }[],
+  options?: Options,
+) => {
+  check(options, []);
+  for (const { representations } of items) {
+    for (const { type, data } of representations) {
+      if (typeof type !== "string" || type === "") {
+        throw new TypeError("the type must be a non-empty string");
+      }
+      if (!(data instanceof Uint8Array)) {
+        throw new TypeError("the data must be a Uint8Array");
+      }
+    }
+  }
+  await act(
+    "device.setPasteboardItems",
+    [
+      items.map(({ representations }) => ({
+        representations: representations.map(({ type, data }) => ({
+          type,
+          data: native.put(data),
+        })),
+      })),
+    ],
+    options,
+  );
 };
