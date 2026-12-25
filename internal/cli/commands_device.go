@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"math"
+	"os"
 	"regexp"
 	"strconv"
 	"time"
@@ -126,6 +127,29 @@ func deviceCommand() *cobra.Command {
 		},
 	}
 
+	pairCmd := &cobra.Command{
+		Use:   "pair",
+		Short: t("commands.device.pair.description"),
+		Args:  exactArgs(0),
+		RunE: func(c *cobra.Command, _ []string) error {
+			paired, err := step(t("commands.device.pair.prompt"), false, func(update func(string)) (iosDevice, error) {
+				return pairIOSDevice(c.Context(), func(pin string) {
+					code := tr("commands.device.pair.code", vars{"pin": pin[:3] + " " + pin[3:]})
+					if isTTY(os.Stderr) {
+						update(code)
+					} else {
+						fmt.Fprintln(os.Stderr, code)
+					}
+				})
+			})
+			if err != nil {
+				return err
+			}
+			fmt.Println(paired.Name + "  " + paired.UDID)
+			return nil
+		},
+	}
+
 	var stopDevice string
 	stopCmd := &cobra.Command{
 		Use:   "stop",
@@ -237,6 +261,6 @@ func deviceCommand() *cobra.Command {
 	}
 	stringFlag(jitCmd.Flags(), &jitDevice, "device", "d", "NAME|URL", t("flags.device"))
 
-	cmd.AddCommand(listCmd, addCmd, removeCmd, stopCmd, logsCmd, jitCmd)
+	cmd.AddCommand(listCmd, addCmd, pairCmd, removeCmd, stopCmd, logsCmd, jitCmd)
 	return cmd
 }

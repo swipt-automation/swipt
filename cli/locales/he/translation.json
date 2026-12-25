@@ -82,6 +82,11 @@
         "since": "גיל מקסימלי של רשומות",
         "swiplet": "מזהה Swiplet"
       },
+      "pair": {
+        "code": "קוד קישור: {{pin}}",
+        "description": "קישור iPhone או iPad ברשת המקומית (iOS 27 ומעלה)",
+        "prompt": "ב-iPhone או ב-iPad, יש לפתוח את ״הגדרות״ ולבחור מחשב זה תחת פרטיות ואבטחה › מצב פיתוח"
+      },
       "remove": {
         "description": "הסרת מכשיר"
       },
@@ -264,6 +269,7 @@
     "missing": "מנהל ההתקן חסר; יש להתקין אותו באמצעות \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "אין iPhone או iPad בשם {{name}}",
     "noDevice": "אין iPhone או iPad שמחובר למחשב זה או שנמצא ברשת המקומית; יש לחבר מכשיר באמצעות כבל USB ולבטל את נעילתו.",
+    "pairHint": "ללא כבל, יש לקשר iPhone או iPad עם iOS 27 ומעלה באמצעות \"swipt device pair\".",
     "pairing": "מקשר ל-{{device}}",
     "trustPrompt": "יש להקיש על ״מתן אמון״ ב-{{device}} ולהזין את קוד הגישה שלו כדי לתת אמון במחשב זה",
     "usbmuxdMissing": "‏usbmuxd לא פועל; יש להתקין את usbmuxd ולהפעיל אותו"

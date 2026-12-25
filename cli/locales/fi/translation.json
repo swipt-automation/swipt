@@ -78,6 +78,11 @@
         "since": "merkintöjen enimmäisikä",
         "swiplet": "Swipletin ID"
       },
+      "pair": {
+        "code": "Parinmuodostuskoodi: {{pin}}",
+        "description": "Muodosta pari lähiverkossa olevan iPhonen tai iPadin kanssa (iOS 27 tai uudempi)",
+        "prompt": "avaa iPhonessa tai iPadissa Asetukset ja valitse tämä tietokone kohdassa Tietosuoja ja suojaus › Kehittäjätila"
+      },
       "remove": {
         "description": "Unohda laite"
       },
@@ -260,6 +265,7 @@
     "missing": "Ajuri puuttuu; asenna se komennolla \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Yhdenkään iPhone- tai iPad-laitteen nimi ei ole {{name}}",
     "noDevice": "Tähän tietokoneeseen ei ole liitetty iPhone- tai iPad-laitetta eikä lähiverkosta löytynyt sellaista; liitä laite USB-johdolla ja avaa sen lukitus.",
+    "pairHint": "Muodosta pari iPhonen tai iPadin (iOS 27 tai uudempi) kanssa ilman johtoa komennolla \"swipt device pair\".",
     "pairing": "muodostetaan paria laitteen {{device}} kanssa",
     "trustPrompt": "napauta laitteessa {{device}} ”Luota” ja syötä sen pääsykoodi luottaaksesi tähän tietokoneeseen",
     "usbmuxdMissing": "usbmuxd ei ole käynnissä; asenna usbmuxd ja käynnistä se"

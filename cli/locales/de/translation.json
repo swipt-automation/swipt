@@ -78,6 +78,11 @@
         "since": "maximales Alter der Einträge",
         "swiplet": "Swiplet-ID"
       },
+      "pair": {
+        "code": "Kopplungscode: {{pin}}",
+        "description": "Mit einem iPhone oder iPad im lokalen Netzwerk koppeln (iOS 27 oder neuer)",
+        "prompt": "öffne auf dem iPhone oder iPad die Einstellungen und wähle diesen Computer unter Datenschutz & Sicherheit > Entwicklermodus"
+      },
       "remove": {
         "description": "Gerät vergessen"
       },
@@ -260,6 +265,7 @@
     "missing": "Der Treiber fehlt; installiere ihn mit \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Kein iPhone oder iPad heißt {{name}}",
     "noDevice": "Kein iPhone oder iPad ist mit diesem Computer verbunden oder im lokalen Netzwerk zu finden; verbinde eines per USB-Kabel und entsperre es.",
+    "pairHint": "Kopple ein iPhone oder iPad mit iOS 27 oder neuer ohne Kabel mit \"swipt device pair\".",
     "pairing": "Kopplung mit {{device}} läuft",
     "trustPrompt": "tippe auf {{device}} auf „Vertrauen“ und gib den Code ein, um diesem Computer zu vertrauen",
     "usbmuxdMissing": "usbmuxd läuft nicht; installiere usbmuxd und starte es"

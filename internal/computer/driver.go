@@ -99,7 +99,7 @@ func Run(ctx context.Context, options Options) error {
 			txt[discovery.AuthenticatesKey] = "1"
 		}
 		var host string
-		host, stopAdvertising, err = advertise(ctx, name, uint16(stored.Port), txt)
+		host, stopAdvertising, err = advertise(ctx, name, discovery.ServiceType, uint16(stored.Port), txt)
 		if err != nil {
 			return err
 		}

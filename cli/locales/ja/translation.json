@@ -74,6 +74,11 @@
         "since": "最大経過時間",
         "swiplet": "Swiplet ID"
       },
+      "pair": {
+        "code": "ペアリングコード: {{pin}}",
+        "description": "ローカルネットワーク上のiPhoneまたはiPadとペアリング（iOS 27以降）",
+        "prompt": "iPhoneまたはiPadで「設定」を開き、“プライバシーとセキュリティ”＞“デベロッパモード”でこのコンピュータを選択してください"
+      },
       "remove": {
         "description": "デバイスの登録を解除"
       },
@@ -256,6 +261,7 @@
     "missing": "ドライバが見つかりません。\"npm install -g @swipt/cli --include=optional\"でインストールしてください。",
     "nameNotFound": "{{name}}という名前のiPhoneまたはiPadはありません",
     "noDevice": "このコンピュータに接続されているiPhoneまたはiPadも、ローカルネットワークで見つかったものもありません。USBケーブルでデバイスを接続し、ロックを解除してください。",
+    "pairHint": "ケーブルなしでiOS 27以降のiPhoneまたはiPadとペアリングするには、\"swipt device pair\"を使用してください。",
     "pairing": "{{device}}とペアリング中",
     "trustPrompt": "{{device}}で“信頼”をタップし、パスコードを入力してこのコンピュータを信頼してください",
     "usbmuxdMissing": "usbmuxdが実行されていません。usbmuxdをインストールして起動してください"

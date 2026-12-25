@@ -78,6 +78,11 @@
         "since": "maximale ouderdom van items",
         "swiplet": "Swiplet-ID"
       },
+      "pair": {
+        "code": "Koppelcode: {{pin}}",
+        "description": "Koppel met een iPhone of iPad op het lokale netwerk (iOS 27 of nieuwer)",
+        "prompt": "open Instellingen op de iPhone of iPad en kies deze computer bij Privacy en beveiliging › Ontwikkelaarsmodus"
+      },
       "remove": {
         "description": "Vergeet een apparaat"
       },
@@ -260,6 +265,7 @@
     "missing": "De driver ontbreekt. Installeer hem met \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Geen enkele iPhone of iPad heet {{name}}",
     "noDevice": "Er is geen iPhone of iPad met deze computer verbonden of op het lokale netwerk gevonden. Sluit er een aan met een USB-kabel en ontgrendel het.",
+    "pairHint": "Koppel een iPhone of iPad met iOS 27 of nieuwer zonder kabel met \"swipt device pair\".",
     "pairing": "koppelen met {{device}}",
     "trustPrompt": "tik op {{device}} op 'Vertrouw' en voer de toegangscode in om deze computer te vertrouwen",
     "usbmuxdMissing": "usbmuxd is niet actief. Installeer usbmuxd en start het"

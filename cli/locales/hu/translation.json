@@ -78,6 +78,11 @@
         "since": "a bejegyzések maximális kora",
         "swiplet": "Swiplet-azonosító"
       },
+      "pair": {
+        "code": "Párosítási kód: {{pin}}",
+        "description": "iPhone vagy iPad párosítása a helyi hálózaton (iOS 27 vagy újabb)",
+        "prompt": "az iPhone-on vagy iPaden nyissa meg a Beállításokat, és válassza ki ezt a számítógépet itt: Adatvédelem és biztonság › Fejlesztői mód"
+      },
       "remove": {
         "description": "Eszköz elfelejtése"
       },
@@ -260,6 +265,7 @@
     "missing": "Az illesztőprogram hiányzik; telepítse a \"npm install -g @swipt/cli --include=optional\" paranccsal.",
     "nameNotFound": "Nincs {{name}} nevű iPhone vagy iPad",
     "noDevice": "Ehhez a számítógéphez nincs iPhone vagy iPad csatlakoztatva, és a helyi hálózaton sem található; csatlakoztasson egyet USB-kábellel, és oldja fel.",
+    "pairHint": "Kábel nélkül a \"swipt device pair\" paranccsal párosíthat iOS 27-es vagy újabb rendszerű iPhone-t vagy iPadet.",
     "pairing": "párosítás a(z) {{device}} eszközzel",
     "trustPrompt": "koppintson a Megbízható gombra a(z) {{device}} eszközön, és adja meg a jelkódját, hogy megbízhatónak jelölje ezt a számítógépet",
     "usbmuxdMissing": "Az usbmuxd nem fut; telepítse az usbmuxd-t, és indítsa el"

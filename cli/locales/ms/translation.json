@@ -74,6 +74,11 @@
         "since": "usia maksimum entri",
         "swiplet": "ID Swiplet"
       },
+      "pair": {
+        "code": "Kod Pasangan: {{pin}}",
+        "description": "Gandingkan dengan iPhone atau iPad pada rangkaian setempat (iOS 27 atau lebih baharu)",
+        "prompt": "pada iPhone atau iPad, buka Seting dan pilih komputer ini dalam Privasi & Keselamatan › Mod Pembangun"
+      },
       "remove": {
         "description": "Lupakan peranti"
       },
@@ -256,6 +261,7 @@
     "missing": "Pemacu tiada; pasangkannya dengan \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Tiada iPhone atau iPad bernama {{name}}",
     "noDevice": "Tiada iPhone atau iPad yang disambungkan ke komputer ini atau ditemui pada rangkaian setempat; sambungkan satu peranti dengan kabel USB dan buka kuncinya.",
+    "pairHint": "Tanpa kabel, gandingkan iPhone atau iPad dengan iOS 27 atau lebih baharu menggunakan \"swipt device pair\".",
     "pairing": "berpasangan dengan {{device}}",
     "trustPrompt": "ketik Percaya pada {{device}} dan masukkan kod laluannya untuk mempercayai komputer ini",
     "usbmuxdMissing": "usbmuxd tidak berjalan; pasang usbmuxd dan mulakannya"

@@ -857,7 +857,7 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 			if iosFailure != nil && !hasAndroid {
 				return targetDevice{}, iosFailure
 			}
-			return targetDevice{}, E.New(t("sideload.noDevice"))
+			return targetDevice{}, noTargetDevice(hasIOS)
 		}
 		var reason string
 		switch {
@@ -871,6 +871,9 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 		lines := make([]string, len(devices))
 		for i, dev := range devices {
 			lines[i] = "  " + dev.name() + "  " + dev.identifier()
+		}
+		if given != "" && len(matches) == 0 && hasIOS {
+			lines = append(lines, t("driver.pairHint"))
 		}
 		return targetDevice{}, E.New(tr("sideload.connectedDevices", vars{"reason": reason}), "\n", strings.Join(lines, "\n"))
 	}
@@ -1065,7 +1068,7 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 
 	if choiceCount == 0 {
 		if devCount == 0 || query.filter == nil {
-			return targetDevice{}, E.New(t("sideload.noDevice"))
+			return targetDevice{}, noTargetDevice(hasIOS)
 		}
 		return targetDevice{}, E.New(query.filter.empty)
 	}
@@ -1090,6 +1093,13 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 		},
 		subscribe: subscribe,
 	})
+}
+
+func noTargetDevice(hasIOS bool) error {
+	if !hasIOS {
+		return E.New(t("sideload.noDevice"))
+	}
+	return E.New(t("sideload.noDevice"), "\n", t("driver.pairHint"))
 }
 
 func selectTargetDevice(ctx context.Context, opts promptOptions, query targetQuery) (targetDevice, error) {

@@ -13,7 +13,6 @@ import (
 	"context"
 	"unsafe"
 
-	"github.com/swipt-automation/swipt/internal/api/discovery"
 	"github.com/swipt-automation/swipt/internal/dnssd"
 )
 
@@ -46,8 +45,8 @@ func goString(value C.CFStringRef) string {
 	return C.GoString((*C.char)(unsafe.Pointer(&buffer[0])))
 }
 
-func advertise(ctx context.Context, name string, port uint16, txt map[string]string) (string, func(), error) {
-	advertisement, err := dnssd.Advertise(ctx, name, discovery.ServiceType, port, txt)
+func advertise(ctx context.Context, name, serviceType string, port uint16, txt map[string]string) (string, func(), error) {
+	advertisement, err := dnssd.Advertise(ctx, name, serviceType, port, txt)
 	if err != nil {
 		return "", nil, err
 	}

@@ -82,6 +82,11 @@
         "since": "ancienneté maximale",
         "swiplet": "identifiant du Swiplet"
       },
+      "pair": {
+        "code": "Code de jumelage : {{pin}}",
+        "description": "Jumeler un iPhone ou iPad du réseau local (iOS 27 ou version ultérieure)",
+        "prompt": "sur l’iPhone ou l’iPad, ouvrez Réglages et choisissez cet ordinateur dans Confidentialité et sécurité > Mode développeur"
+      },
       "remove": {
         "description": "Oublier un appareil"
       },
@@ -264,6 +269,7 @@
     "missing": "Le pilote est manquant; installez-le avec \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Aucun iPhone ou iPad ne s’appelle {{name}}",
     "noDevice": "Aucun iPhone ou iPad n’est connecté à cet ordinateur ni détecté sur le réseau local; connectez-en un avec un câble USB, puis déverrouillez-le.",
+    "pairHint": "Sans câble, jumelez un iPhone ou iPad sous iOS 27 ou version ultérieure avec \"swipt device pair\".",
     "pairing": "jumelage avec {{device}}",
     "trustPrompt": "sur {{device}}, touchez « Se fier », puis saisissez son code pour faire confiance à cet ordinateur",
     "usbmuxdMissing": "usbmuxd n’est pas en cours d’exécution; installez usbmuxd, puis lancez-le"

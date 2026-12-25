@@ -74,6 +74,11 @@
         "since": "usia maksimum",
         "swiplet": "ID Swiplet"
       },
+      "pair": {
+        "code": "Kode Pemasangan: {{pin}}",
+        "description": "Pasangkan dengan iPhone atau iPad di jaringan lokal (iOS 27 atau lebih baru)",
+        "prompt": "di iPhone atau iPad, buka Pengaturan dan pilih komputer ini di Privasi & Keamanan › Mode Pengembang"
+      },
       "remove": {
         "description": "Lupakan perangkat"
       },
@@ -256,6 +261,7 @@
     "missing": "Driver tidak ditemukan; instal dengan \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Tidak ada iPhone atau iPad bernama {{name}}",
     "noDevice": "Tidak ada iPhone atau iPad yang terhubung ke komputer ini atau ditemukan di jaringan lokal; hubungkan perangkat dengan kabel USB dan buka kuncinya.",
+    "pairHint": "Tanpa kabel, pasangkan iPhone atau iPad dengan iOS 27 atau lebih baru menggunakan \"swipt device pair\".",
     "pairing": "memasangkan dengan {{device}}",
     "trustPrompt": "ketuk Percayai di {{device}} dan masukkan kode sandinya untuk memercayai komputer ini",
     "usbmuxdMissing": "usbmuxd tidak berjalan; instal usbmuxd dan jalankan"

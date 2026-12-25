@@ -86,6 +86,11 @@
         "since": "maximální stáří",
         "swiplet": "ID Swipletu"
       },
+      "pair": {
+        "code": "Párovací kód: {{pin}}",
+        "description": "Spárovat iPhone nebo iPad v místní síti (iOS 27 nebo novější)",
+        "prompt": "na iPhonu nebo iPadu otevřete Nastavení a vyberte tento počítač v části Soukromí a zabezpečení › Vývojový režim"
+      },
       "remove": {
         "description": "Zapomenout zařízení"
       },
@@ -268,6 +273,7 @@
     "missing": "Ovladač chybí; nainstalujte ho příkazem \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Žádný iPhone ani iPad se nejmenuje {{name}}",
     "noDevice": "K tomuto počítači není připojený žádný iPhone ani iPad a v místní síti se žádný nenašel; připojte zařízení kabelem USB a odemkněte ho.",
+    "pairHint": "Bez kabelu spárujte iPhone nebo iPad se systémem iOS 27 nebo novějším příkazem \"swipt device pair\".",
     "pairing": "párování se zařízením {{device}}",
     "trustPrompt": "na zařízení {{device}} klepněte na Důvěřovat a zadejte jeho kód, abyste tomuto počítači důvěřovali",
     "usbmuxdMissing": "usbmuxd neběží; nainstalujte usbmuxd a spusťte ho"

@@ -94,6 +94,11 @@
         "since": "الحد الأقصى لعمر الإدخالات",
         "swiplet": "معرِّف Swiplet"
       },
+      "pair": {
+        "code": "رمز الإقران: {{pin}}",
+        "description": "إقران iPhone أو iPad على الشبكة المحلية (iOS 27 أو أحدث)",
+        "prompt": "على iPhone أو iPad، افتح الإعدادات واختر هذا الكمبيوتر في الخصوصية والأمن > نمط المطور"
+      },
       "remove": {
         "description": "نسيان جهاز"
       },
@@ -276,6 +281,7 @@
     "missing": "برنامج التشغيل غير موجود؛ يرجى تثبيته باستخدام \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "لا يوجد iPhone أو iPad باسم {{name}}",
     "noDevice": "لا يوجد iPhone أو iPad متصل بهذا الكمبيوتر ولم يتم العثور على أي جهاز على الشبكة المحلية؛ يرجى توصيل جهاز باستخدام كبل USB وفتح قفله.",
+    "pairHint": "لإقران iPhone أو iPad يعمل بنظام iOS 27 أو أحدث دون كبل، يرجى استخدام \"swipt device pair\".",
     "pairing": "يجري الإقران مع {{device}}",
     "trustPrompt": "يرجى الضغط على “وثوق” في {{device}} وإدخال رمز الدخول الخاص به للوثوق بهذا الكمبيوتر",
     "usbmuxdMissing": "usbmuxd لا يعمل؛ يرجى تثبيت usbmuxd وتشغيله"

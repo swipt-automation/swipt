@@ -86,6 +86,11 @@
         "since": "največja starost vnosov",
         "swiplet": "ID Swipleta"
       },
+      "pair": {
+        "code": "Koda za seznanjanje: {{pin}}",
+        "description": "Seznani iPhone ali iPad v lokalnem omrežju (iOS 27 ali novejši)",
+        "prompt": "v napravi iPhone ali iPad odprite Nastavitve in izberite ta računalnik v razdelku Zasebnost in varnost › Način za razvijalce"
+      },
       "remove": {
         "description": "Pozabi napravo"
       },
@@ -268,6 +273,7 @@
     "missing": "Gonilnik manjka; namestite ga z \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Nobena naprava iPhone ali iPad nima imena {{name}}",
     "noDevice": "S tem računalnikom ni povezana nobena naprava iPhone ali iPad in v lokalnem omrežju ni bila najdena nobena; povežite napravo s kablom USB in jo odklenite.",
+    "pairHint": "Brez kabla seznanite iPhone ali iPad s sistemom iOS 27 ali novejšim z \"swipt device pair\".",
     "pairing": "seznanjanje z napravo {{device}}",
     "trustPrompt": "v napravi {{device}} tapnite Zaupaj in vnesite njeno kodo, da boste zaupali temu računalniku",
     "usbmuxdMissing": "usbmuxd ne teče; namestite usbmuxd in ga zaženite"

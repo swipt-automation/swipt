@@ -78,6 +78,11 @@
         "since": "högsta ålder på poster",
         "swiplet": "Swiplet-ID"
       },
+      "pair": {
+        "code": "Parkopplingskod: {{pin}}",
+        "description": "Parkoppla med en iPhone eller iPad på det lokala nätverket (iOS 27 eller senare)",
+        "prompt": "öppna Inställningar på din iPhone eller iPad och välj den här datorn i Integritet och säkerhet › Utvecklarläge"
+      },
       "remove": {
         "description": "Glöm en enhet"
       },
@@ -260,6 +265,7 @@
     "missing": "Drivrutinen saknas; installera den med \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Ingen iPhone eller iPad heter {{name}}",
     "noDevice": "Ingen iPhone eller iPad är ansluten till den här datorn eller hittades på det lokala nätverket; anslut en med en USB-kabel och lås upp den.",
+    "pairHint": "Parkoppla en iPhone eller iPad med iOS 27 eller senare utan kabel med \"swipt device pair\".",
     "pairing": "parkopplar med {{device}}",
     "trustPrompt": "på {{device}}: tryck på “Lita på” och ange lösenkoden för att lita på den här datorn",
     "usbmuxdMissing": "usbmuxd körs inte; installera usbmuxd och starta den"

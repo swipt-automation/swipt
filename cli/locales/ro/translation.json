@@ -82,6 +82,11 @@
         "since": "vechimea maximă",
         "swiplet": "ID Swiplet"
       },
+      "pair": {
+        "code": "Cod de asociere: {{pin}}",
+        "description": "Asociați un iPhone sau iPad din rețeaua locală (iOS 27 sau ulterior)",
+        "prompt": "pe iPhone sau iPad, deschideți Configurări și alegeți acest computer în Intimitate și securitate › Mod Dezvoltator"
+      },
       "remove": {
         "description": "Uită un dispozitiv"
       },
@@ -264,6 +269,7 @@
     "missing": "Driverul lipsește; instalați-l cu \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Niciun iPhone sau iPad nu se numește {{name}}",
     "noDevice": "Niciun iPhone sau iPad nu este conectat la acest computer sau găsit în rețeaua locală; conectați unul cu un cablu USB și deblocați-l.",
+    "pairHint": "Fără cablu, asociați un iPhone sau iPad cu iOS 27 sau ulterior cu \"swipt device pair\".",
     "pairing": "se efectuează asocierea cu {{device}}",
     "trustPrompt": "pe {{device}}, apăsați pe „Am încredere” și introduceți codul de acces pentru a acorda încredere acestui computer",
     "usbmuxdMissing": "usbmuxd nu rulează; instalați usbmuxd și porniți-l"

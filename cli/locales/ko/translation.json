@@ -74,6 +74,11 @@
         "since": "최대 경과 시간",
         "swiplet": "Swiplet ID"
       },
+      "pair": {
+        "code": "페어링 코드: {{pin}}",
+        "description": "로컬 네트워크의 iPhone 또는 iPad와 페어링(iOS 27 이상)",
+        "prompt": "iPhone 또는 iPad에서 설정을 열고 개인정보 보호 및 보안 > 개발자 모드에서 이 컴퓨터를 선택하십시오"
+      },
       "remove": {
         "description": "저장된 기기 삭제"
       },
@@ -256,6 +261,7 @@
     "missing": "드라이버가 없습니다. \"npm install -g @swipt/cli --include=optional\"로 설치하십시오.",
     "nameNotFound": "이름이 {{name}}인 iPhone 또는 iPad가 없습니다.",
     "noDevice": "이 컴퓨터에 연결되어 있거나 로컬 네트워크에서 발견된 iPhone 또는 iPad가 없습니다. USB 케이블로 기기를 연결하고 잠금을 해제하십시오.",
+    "pairHint": "케이블 없이 iOS 27 이상의 iPhone 또는 iPad를 \"swipt device pair\"로 페어링하십시오.",
     "pairing": "{{device}}와(과) 페어링 중",
     "trustPrompt": "{{device}}에서 ‘신뢰’를 탭하고 암호를 입력하여 이 컴퓨터를 신뢰하십시오.",
     "usbmuxdMissing": "usbmuxd가 실행 중이 아닙니다. usbmuxd를 설치하고 실행하십시오."

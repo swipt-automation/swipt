@@ -499,6 +499,17 @@ func listIOSDevices(ctx context.Context, virtual bool, onDevice func(iosDevice))
 	return err
 }
 
+func pairIOSDevice(ctx context.Context, onPIN func(pin string)) (iosDevice, error) {
+	return runDriver[iosDevice](ctx, []string{"device", "pair-network"}, nil, func(raw json.RawMessage) {
+		var waiting struct {
+			PIN string `json:"pin"`
+		}
+		if json.Unmarshal(raw, &waiting) == nil && waiting.PIN != "" {
+			onPIN(waiting.PIN)
+		}
+	})
+}
+
 func onIOSDevice[Result any](ctx context.Context, device iosDevice, subcommand string, args []string, input any) (Result, error) {
 	fullArgs := append([]string{"device", subcommand, "-d", device.UDID}, args...)
 	return runDriver[Result](ctx, fullArgs, input, nil)
@@ -567,7 +578,7 @@ func findIOSDevice(ctx context.Context, opts promptOptions, required bool, virtu
 			return matches[0], nil
 		}
 		if len(devices) == 0 {
-			return iosDevice{}, E.New(t("driver.noDevice"))
+			return iosDevice{}, E.New(t("driver.noDevice"), "\n", t("driver.pairHint"))
 		}
 		var reason string
 		switch {
@@ -581,6 +592,9 @@ func findIOSDevice(ctx context.Context, opts promptOptions, required bool, virtu
 		lines := common.Map(devices, func(dev iosDevice) string {
 			return "  " + dev.Name + "  " + dev.UDID
 		})
+		if given != "" && len(matches) == 0 {
+			lines = append(lines, t("driver.pairHint"))
+		}
 		return iosDevice{}, E.New(tr("driver.connectedDevices", vars{"reason": reason}), "\n", strings.Join(lines, "\n"))
 	}
 
@@ -712,7 +726,7 @@ func findIOSDevice(ctx context.Context, opts promptOptions, required bool, virtu
 	mu.Unlock()
 
 	if choiceCount == 0 {
-		return iosDevice{}, E.New(t("driver.noDevice"))
+		return iosDevice{}, E.New(t("driver.noDevice"), "\n", t("driver.pairHint"))
 	}
 	if !required && !stillListing && choiceCount == 1 {
 		return firstChoice, nil

@@ -78,6 +78,11 @@
         "since": "maximum age",
         "swiplet": "swiplet ID"
       },
+      "pair": {
+        "code": "Pairing Code: {{pin}}",
+        "description": "Pair with an iPhone or iPad on the local network (iOS 27 or later)",
+        "prompt": "on the iPhone or iPad, open Settings and choose this computer in Privacy & Security › Developer Mode"
+      },
       "remove": {
         "description": "Forget a device"
       },
@@ -260,6 +265,7 @@
     "missing": "The driver is missing; install it with \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "No iPhone or iPad is named {{name}}",
     "noDevice": "No iPhone or iPad is connected to this computer or found on the local network; connect one with a USB cable and unlock it.",
+    "pairHint": "Without a cable, pair an iPhone or iPad on iOS 27 or later with \"swipt device pair\".",
     "pairing": "pairing with {{device}}",
     "trustPrompt": "tap Trust on {{device}} and enter its passcode to trust this computer",
     "usbmuxdMissing": "usbmuxd isn't running; install usbmuxd and start it"

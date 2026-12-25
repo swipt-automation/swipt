@@ -78,6 +78,11 @@
         "since": "maksimal alder",
         "swiplet": "Swiplet-ID"
       },
+      "pair": {
+        "code": "Sammenkoblingskode: {{pin}}",
+        "description": "Koble sammen med en iPhone eller iPad på det lokale nettverket (iOS 27 eller nyere)",
+        "prompt": "åpne Innstillinger på iPhone eller iPad, og velg denne datamaskinen i Personvern og sikkerhet › Utviklermodus"
+      },
       "remove": {
         "description": "Glem en enhet"
       },
@@ -260,6 +265,7 @@
     "missing": "Driveren mangler; installer den med \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Ingen iPhone eller iPad heter {{name}}",
     "noDevice": "Ingen iPhone eller iPad er koblet til denne datamaskinen eller funnet på det lokale nettverket; koble til en enhet med en USB-kabel, og lås den opp.",
+    "pairHint": "Koble sammen med en iPhone eller iPad med iOS 27 eller nyere uten kabel med \"swipt device pair\".",
     "pairing": "kobler sammen med {{device}}",
     "trustPrompt": "på {{device}}: trykk på «Stol på», og oppgi koden for å stole på denne datamaskinen",
     "usbmuxdMissing": "usbmuxd kjører ikke; installer usbmuxd og start det"

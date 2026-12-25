@@ -78,6 +78,11 @@
         "since": "एंट्री की अधिकतम उम्र",
         "swiplet": "Swiplet ID"
       },
+      "pair": {
+        "code": "पेयरिंग कोड : {{pin}}",
+        "description": "स्थानीय नेटवर्क पर iPhone या iPad को पेयर करें (iOS 27 या बाद का संस्करण)",
+        "prompt": "iPhone या iPad पर सेटिंग्ज़ खोलें और गोपनीयता और सुरक्षा › डेवलपर मोड में यह कंप्यूटर चुनें"
+      },
       "remove": {
         "description": "डिवाइस को भूल जाएँ"
       },
@@ -260,6 +265,7 @@
     "missing": "ड्राइवर नहीं मिला; इसे \"npm install -g @swipt/cli --include=optional\" से इंस्टॉल करें।",
     "nameNotFound": "{{name}} नाम का कोई iPhone या iPad नहीं है",
     "noDevice": "इस कंप्यूटर से कोई iPhone या iPad कनेक्ट नहीं है और न ही स्थानीय नेटवर्क पर मिला; USB केबल से डिवाइस कनेक्ट करें और उसे अनलॉक करें।",
+    "pairHint": "केबल के बिना, iOS 27 या बाद के संस्करण वाले iPhone या iPad को \"swipt device pair\" से पेयर करें।",
     "pairing": "{{device}} के साथ पेयर किया जा रहा है",
     "trustPrompt": "{{device}} पर दिख रहे भरोसा करें बटन पर टैप करें और इस कंप्यूटर पर भरोसा करने के लिए उसका पासकोड दर्ज करें",
     "usbmuxdMissing": "usbmuxd नहीं चल रहा है; usbmuxd इंस्टॉल करें और उसे शुरू करें"

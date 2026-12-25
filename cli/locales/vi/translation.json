@@ -78,6 +78,11 @@
         "since": "độ cũ tối đa của mục nhật ký",
         "swiplet": "ID Swiplet"
       },
+      "pair": {
+        "code": "Mã ghép đôi: {{pin}}",
+        "description": "Ghép đôi với iPhone hoặc iPad trên mạng cục bộ (iOS 27 trở lên)",
+        "prompt": "trên iPhone hoặc iPad, mở Cài đặt và chọn máy tính này trong Quyền riêng tư & Bảo mật > Chế độ nhà phát triển"
+      },
       "remove": {
         "description": "Quên thiết bị"
       },
@@ -260,6 +265,7 @@
     "missing": "Thiếu trình điều khiển; hãy cài đặt bằng \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Không có iPhone hoặc iPad nào tên {{name}}",
     "noDevice": "Không có iPhone hoặc iPad nào được kết nối với máy tính này hoặc được tìm thấy trên mạng cục bộ; hãy kết nối một thiết bị bằng cáp USB và mở khóa.",
+    "pairHint": "Không cần cáp, hãy ghép đôi iPhone hoặc iPad chạy iOS 27 trở lên bằng \"swipt device pair\".",
     "pairing": "đang ghép đôi với {{device}}",
     "trustPrompt": "hãy chạm vào Tin cậy trên {{device}} và nhập mật mã của thiết bị để tin cậy máy tính này",
     "usbmuxdMissing": "usbmuxd không chạy; hãy cài đặt usbmuxd và khởi động"

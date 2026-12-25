@@ -86,6 +86,11 @@
         "since": "maksymalny wiek wpisów",
         "swiplet": "ID Swipletu"
       },
+      "pair": {
+        "code": "Kod parowania: {{pin}}",
+        "description": "Połącz w parę iPhone’a lub iPada w sieci lokalnej (iOS 27 lub nowszy)",
+        "prompt": "na iPhonie lub iPadzie otwórz Ustawienia i wybierz ten komputer w Prywatność i ochrona › Tryb dewelopera"
+      },
       "remove": {
         "description": "Zapomnij urządzenie"
       },
@@ -268,6 +273,7 @@
     "missing": "Brak sterownika; zainstaluj go za pomocą \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Żaden iPhone ani iPad nie ma nazwy {{name}}",
     "noDevice": "Żaden iPhone ani iPad nie jest podłączony do tego komputera ani nie został znaleziony w sieci lokalnej; podłącz urządzenie przewodem USB i odblokuj je.",
+    "pairHint": "Bez przewodu połącz w parę iPhone’a lub iPada z systemem iOS 27 lub nowszym za pomocą \"swipt device pair\".",
     "pairing": "parowanie z urządzeniem {{device}}",
     "trustPrompt": "stuknij „Zaufaj” na urządzeniu {{device}} i wprowadź jego kod, aby zaufać temu komputerowi",
     "usbmuxdMissing": "usbmuxd nie działa; zainstaluj usbmuxd i uruchom go"

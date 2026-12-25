@@ -370,6 +370,10 @@ func setUpRemotePairing(ctx context.Context, found peer, file string, logger log
 	if err != nil {
 		return err
 	}
+	return saveRemotePairing(file, record)
+}
+
+func saveRemotePairing(file string, record *pairing.Record) error {
 	data, err := record.Marshal()
 	if err != nil {
 		return err
@@ -378,6 +382,36 @@ func setUpRemotePairing(ctx context.Context, found peer, file string, logger log
 		return err
 	}
 	return atomicfile.Write(file, data, 0o600)
+}
+
+// PairNetwork waits until a device chooses this computer in Settings ›
+// Privacy & Security › Developer Mode, which iOS 27 added.
+func PairNetwork(ctx context.Context, logger logger.ContextLogger, onPIN func(pin string)) (ListedDevice, error) {
+	responder, err := pairing.NewResponder(pairing.ResponderOptions{HostName: Name(), OnPIN: onPIN, Logger: logger})
+	if err != nil {
+		return ListedDevice{}, err
+	}
+	defer responder.Close()
+	_, stopAdvertising, err := advertise(ctx, responder.ServiceName(), pairing.ServiceType, responder.Port(), responder.TXTRecord())
+	if err != nil {
+		return ListedDevice{}, err
+	}
+	defer stopAdvertising()
+	record, err := responder.Accept(ctx)
+	if err != nil {
+		return ListedDevice{}, err
+	}
+	if record.DeviceUDID == "" {
+		return ListedDevice{}, E.New("the device sent no UDID while pairing")
+	}
+	file, err := remotePairingFile(record.DeviceUDID)
+	if err != nil {
+		return ListedDevice{}, err
+	}
+	if err = saveRemotePairing(file, record); err != nil {
+		return ListedDevice{}, err
+	}
+	return ListedDevice{Name: record.DeviceName, UDID: record.DeviceUDID, Paired: true}, nil
 }
 
 func (p peer) networkDevice(ctx context.Context, logger logger.ContextLogger) (networkDevice, error) {

@@ -189,6 +189,11 @@ func deviceCommand() *cobra.Command {
 			return output.Encode(map[string]any{"result": device})
 		})
 	}})
+	add("pair-network", cobra.NoArgs, func(ctx context.Context, _ []string) (any, error) {
+		return computer.PairNetwork(ctx, logger, func(pin string) {
+			_ = output.Encode(map[string]any{"result": map[string]string{"pin": pin}})
+		})
+	})
 	add("trust", cobra.NoArgs, func(ctx context.Context, _ []string) (any, error) {
 		return nil, computer.Trust(ctx, udid)
 	})

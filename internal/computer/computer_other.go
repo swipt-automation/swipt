@@ -8,7 +8,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/swipt-automation/swipt/internal/api/discovery"
 	"github.com/swipt-automation/swipt/internal/mdns"
 )
 
@@ -23,9 +22,9 @@ func Name() string {
 	return name
 }
 
-func advertise(ctx context.Context, name string, port uint16, txt map[string]string) (string, func(), error) {
+func advertise(ctx context.Context, name, serviceType string, port uint16, txt map[string]string) (string, func(), error) {
 	computer, _, _ := strings.Cut(Name(), ".")
-	advertisement, err := mdns.Advertise(ctx, strings.ReplaceAll(name, ".", " "), discovery.ServiceType, label(computer+" swipt"), port, txt)
+	advertisement, err := mdns.Advertise(ctx, strings.ReplaceAll(name, ".", " "), serviceType, label(computer+" swipt"), port, txt)
 	if err != nil {
 		return "", nil, err
 	}

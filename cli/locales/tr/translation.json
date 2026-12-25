@@ -78,6 +78,11 @@
         "since": "geriye dönük en uzun süre",
         "swiplet": "Swiplet ID’si"
       },
+      "pair": {
+        "code": "Eşleme Kodu: {{pin}}",
+        "description": "Yerel ağdaki bir iPhone veya iPad ile eşle (iOS 27 veya daha yenisi)",
+        "prompt": "iPhone veya iPad’de Ayarlar’ı açın ve Gizlilik ve Güvenlik › Geliştirici Modu bölümünde bu bilgisayarı seçin"
+      },
       "remove": {
         "description": "Bir aygıtı unut"
       },
@@ -260,6 +265,7 @@
     "missing": "Sürücü eksik; \"npm install -g @swipt/cli --include=optional\" ile yükleyin.",
     "nameNotFound": "{{name}} adında iPhone veya iPad yok",
     "noDevice": "Bu bilgisayara bağlı veya yerel ağda bulunan iPhone veya iPad yok; USB kablosuyla bir aygıt bağlayın ve kilidini açın.",
+    "pairHint": "iOS 27 veya daha yenisini kullanan bir iPhone veya iPad’i kablosuz olarak \"swipt device pair\" ile eşleyin.",
     "pairing": "{{device}} aygıtıyla eşleniyor",
     "trustPrompt": "{{device}} aygıtında Güven’e dokunun ve bu bilgisayara güvenmek için aygıtın parolasını girin",
     "usbmuxdMissing": "usbmuxd çalışmıyor; usbmuxd’yi yükleyin ve başlatın"

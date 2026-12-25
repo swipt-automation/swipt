@@ -86,6 +86,11 @@
         "since": "didžiausias įrašų senumas",
         "swiplet": "„Swiplet” ID"
       },
+      "pair": {
+        "code": "Susiejimo kodas: {{pin}}",
+        "description": "Susieti „iPhone” arba „iPad” vietiniame tinkle („iOS 27” arba naujesnė)",
+        "prompt": "„iPhone” arba „iPad” įrenginyje atidarykite „Nustatymai” ir pasirinkite šį kompiuterį skiltyje Privatumas ir sauga › Kūrėjo režimas"
+      },
       "remove": {
         "description": "Pamiršti įrenginį"
       },
@@ -268,6 +273,7 @@
     "missing": "Tvarkyklės nėra; įdiekite ją naudodami \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Nėra „iPhone” ar „iPad” įrenginio, pavadinto {{name}}",
     "noDevice": "Prie šio kompiuterio neprijungtas joks „iPhone” ar „iPad” įrenginys ir vietiniame tinkle jo nerasta; prijunkite įrenginį USB laidu ir jį atrakinkite.",
+    "pairHint": "Be laido susiekite „iPhone” arba „iPad” su „iOS 27” ar naujesne naudodami \"swipt device pair\".",
     "pairing": "susiejama su įrenginiu {{device}}",
     "trustPrompt": "įrenginyje {{device}} bakstelėkite „Pasitikėti” ir įveskite jo prieigos kodą, kad pasitikėtumėte šiuo kompiuteriu",
     "usbmuxdMissing": "usbmuxd neveikia; įdiekite usbmuxd ir jį paleiskite"

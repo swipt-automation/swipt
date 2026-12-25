@@ -82,6 +82,11 @@
         "since": "najveća starost",
         "swiplet": "ID Swipleta"
       },
+      "pair": {
+        "code": "Kôd za uparivanje: {{pin}}",
+        "description": "Uparite iPhone ili iPad na lokalnoj mreži (iOS 27 ili noviji)",
+        "prompt": "na iPhoneu ili iPadu otvorite Postavke i odaberite ovo računalo u Privatnost i sigurnost › Developerski način rada"
+      },
       "remove": {
         "description": "Zaboravi uređaj"
       },
@@ -264,6 +269,7 @@
     "missing": "Upravljački program nedostaje; instalirajte ga naredbom \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Nijedan iPhone ni iPad nema naziv {{name}}",
     "noDevice": "Nijedan iPhone ni iPad nije povezan s ovim računalom niti pronađen na lokalnoj mreži; povežite uređaj USB kabelom i otključajte ga.",
+    "pairHint": "Bez kabela uparite iPhone ili iPad sa sustavom iOS 27 ili novijim naredbom \"swipt device pair\".",
     "pairing": "uparivanje s uređajem {{device}}",
     "trustPrompt": "na uređaju {{device}} dodirnite Vjeruj i unesite njegovu šifru kako biste vjerovali ovom računalu",
     "usbmuxdMissing": "usbmuxd nije pokrenut; instalirajte usbmuxd i pokrenite ga"

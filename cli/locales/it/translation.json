@@ -82,6 +82,11 @@
         "since": "anzianità massima delle voci",
         "swiplet": "ID dello Swiplet"
       },
+      "pair": {
+        "code": "Codice di abbinamento: {{pin}}",
+        "description": "Abbina un iPhone o iPad sulla rete locale (iOS 27 o versione successiva)",
+        "prompt": "su iPhone o iPad, apri Impostazioni e scegli questo computer in Privacy e sicurezza › Modalità Sviluppo"
+      },
       "remove": {
         "description": "Dimentica un dispositivo"
       },
@@ -264,6 +269,7 @@
     "missing": "Il driver non è presente; installalo con \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "Nessun iPhone o iPad si chiama {{name}}",
     "noDevice": "Nessun iPhone o iPad è connesso a questo computer o è stato trovato sulla rete locale; connettine uno con un cavo USB e sbloccalo.",
+    "pairHint": "Senza cavo, abbina un iPhone o iPad con iOS 27 o versione successiva con \"swipt device pair\".",
     "pairing": "abbinamento con {{device}}",
     "trustPrompt": "su {{device}} tocca Autorizza e inserisci il codice per autorizzare questo computer",
     "usbmuxdMissing": "usbmuxd non è in esecuzione; installa usbmuxd e avvialo"

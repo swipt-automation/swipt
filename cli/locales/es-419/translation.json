@@ -82,6 +82,11 @@
         "since": "antigüedad máxima de las entradas",
         "swiplet": "ID de Swiplet"
       },
+      "pair": {
+        "code": "Código de enlace: {{pin}}",
+        "description": "Enlazar un iPhone o iPad de la red local (iOS 27 o posterior)",
+        "prompt": "en el iPhone o iPad, abre Configuración y selecciona esta computadora en Privacidad y seguridad > Modo de desarrollador"
+      },
       "remove": {
         "description": "Olvidar un dispositivo"
       },
@@ -264,6 +269,7 @@
     "missing": "Falta el controlador; instálalo con \"npm install -g @swipt/cli --include=optional\".",
     "nameNotFound": "No hay ningún iPhone o iPad llamado {{name}}",
     "noDevice": "No hay ningún iPhone o iPad conectado a esta computadora ni se encontró ninguno en la red local; conecta uno con un cable USB y desbloquéalo.",
+    "pairHint": "Sin cable, enlaza un iPhone o iPad con iOS 27 o posterior con \"swipt device pair\".",
     "pairing": "enlazando con {{device}}",
     "trustPrompt": "en {{device}}, toca Confiar e ingresa su código para confiar en esta computadora",
     "usbmuxdMissing": "usbmuxd no se está ejecutando; instala usbmuxd e inícialo"

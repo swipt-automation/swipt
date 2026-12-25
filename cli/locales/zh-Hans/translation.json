@@ -74,6 +74,11 @@
         "since": "最长回溯时间",
         "swiplet": "Swiplet ID"
       },
+      "pair": {
+        "code": "配对码：{{pin}}",
+        "description": "与本地网络上的 iPhone 或 iPad 配对（iOS 27 或更高版本）",
+        "prompt": "在 iPhone 或 iPad 上打开“设置”，然后在“隐私与安全 > 开发者模式”中选择此电脑"
+      },
       "remove": {
         "description": "忽略设备"
       },
@@ -256,6 +261,7 @@
     "missing": "缺少驱动程序；请使用 \"npm install -g @swipt/cli --include=optional\" 安装。",
     "nameNotFound": "没有名为 {{name}} 的 iPhone 或 iPad",
     "noDevice": "没有 iPhone 或 iPad 连接到此电脑，在本地网络上也找不到；请用 USB 连接线连接设备并解锁。",
+    "pairHint": "如不使用连接线，请用 \"swipt device pair\" 与运行 iOS 27 或更高版本的 iPhone 或 iPad 配对。",
     "pairing": "正在与 {{device}} 配对",
     "trustPrompt": "请在 {{device}} 上轻点“信任”并输入其密码，以信任此电脑",
     "usbmuxdMissing": "usbmuxd 未在运行；请安装 usbmuxd 并启动它"
