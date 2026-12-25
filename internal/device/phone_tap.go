@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	E "github.com/sagernet/sing/common/exceptions"
@@ -148,7 +149,13 @@ func (p *Phone) aimed(ctx context.Context, ref string, timeout time.Duration, na
 }
 
 func (s *axSession) aim(ctx context.Context, target *PhoneNode) (Point, string, error) {
+	if err := s.origin.checkNode(target.AX); err != nil {
+		return Point{}, "", err
+	}
 	name := describeElement(target.AX)
+	if target.AX.Label == "" && target.AX.Identifier == "" && target.AX.Value == "" && s.origin.name != "" {
+		name = s.origin.name
+	}
 	s.target = Aim{Element: name, Point: target.Point, Secure: target.AX.Secure()}
 	s.animating, s.stale = false, false
 	s.reread = SnapshotOptions{Depth: target.model.read.Depth, Within: target.model.read.Within}
@@ -174,28 +181,34 @@ func (s *axSession) aim(ctx context.Context, target *PhoneNode) (Point, string, 
 	if err := s.client.Run(ctx, batch); err != nil {
 		return Point{}, "", err
 	}
-	previous := s.previous
-	s.previous = attributes.Value.Frame
 	switch {
 	case mapped.Code == 0 && !mapped.Value:
 		return Point{}, name + " is gone", nil
 	case mapped.Code != 0 || attributes.Code != 0:
 		return Point{}, name + " did not answer", nil
-	case !attributes.Value.Enabled:
-		return Point{}, name + " is disabled", nil
-	case previous != nil && !nearFrame(attributes.Value.Frame, previous):
-		return Point{}, name + " is moving", nil
 	}
-	if fresh := attributes.Value; fresh.Label != "" || fresh.Identifier != "" || fresh.Value != "" {
+	fresh := attributes.Value
+	if err := s.origin.checkLive(fresh); err != nil {
+		return Point{}, "", err
+	}
+	if fresh.Label != "" || fresh.Identifier != "" || fresh.Value != "" {
 		name = describeElement(fresh)
 	}
-	s.target.Element, s.target.Secure = name, attributes.Value.Secure()
+	s.target.Element, s.target.Secure = name, fresh.Secure()
+	previous := s.previous
+	s.previous = fresh.Frame
+	switch {
+	case !fresh.Enabled:
+		return Point{}, name + " is disabled", nil
+	case previous != nil && !nearFrame(fresh.Frame, previous):
+		return Point{}, name + " is moving", nil
+	}
 	if animating.Code == 0 && animating.Value && time.Now().Before(s.settled) {
 		s.animating = true
 		return Point{}, name + " is animating", nil
 	}
-	if fresh := attributes.Value.Frame; fresh != nil {
-		rect := target.space.rect(*fresh)
+	if fresh.Frame != nil {
+		rect := target.space.rect(*fresh.Frame)
 		shown := rect.Intersect(Rect{Width: s.geometry.Width, Height: s.geometry.Height})
 		if !rect.Empty() && shown.Empty() {
 			s.stale = true
@@ -313,4 +326,109 @@ func nearFrame(first, second *accessibility.LayoutFrame) bool {
 		return first == second
 	}
 	return math.Abs(first.X-second.X) < 1 && math.Abs(first.Y-second.Y) < 1 && math.Abs(first.Width-second.Width) < 1 && math.Abs(first.Height-second.Height) < 1
+}
+
+// AXPTranslator_iOS caches translation objects by (pid, AXUIElement uid) in
+// translationCache and backTranslationCache (24B91020
+// AccessibilityPlatformTranslation -[AXPTranslator_iOS
+// translationObjectFromPlatformElement:] 0x252207f40,
+// -[AXPTranslator_iOS createPlatformElementFromTranslationObject:]
+// 0x252207d50), so a freed element's object ID resolves to a new element that
+// reuses its address.
+type targetIdentity struct {
+	live       bool
+	class      string
+	typ        uint64
+	identifier string
+	label      string
+	name       string
+}
+
+func (id *targetIdentity) checkNode(element accessibility.Element) error {
+	if id.name == "" {
+		*id = targetIdentity{
+			class:      element.Class,
+			typ:        element.Type,
+			identifier: element.Identifier,
+			label:      strings.TrimSpace(PlainText(element.Label)),
+			name:       describeElement(element),
+		}
+		return nil
+	}
+	if !id.matches(element, false) {
+		return id.replacedError(element)
+	}
+	if id.class == "" {
+		id.class = element.Class
+	}
+	if id.typ == 0 {
+		id.typ = element.Type
+	}
+	if !id.live {
+		if id.identifier == "" {
+			id.identifier = element.Identifier
+		}
+		if id.label == "" {
+			id.label = strings.TrimSpace(PlainText(element.Label))
+		}
+		if element.Label != "" || element.Identifier != "" || element.Value != "" {
+			id.name = describeElement(element)
+		}
+	}
+	return nil
+}
+
+func (id *targetIdentity) checkLive(element accessibility.Element) error {
+	if !id.matches(element, true) {
+		return id.replacedError(element)
+	}
+	if !id.live {
+		id.live = true
+		if id.typ == 0 {
+			id.typ = element.Type
+		}
+		if id.identifier == "" {
+			id.identifier = element.Identifier
+		}
+		if id.label == "" {
+			id.label = strings.TrimSpace(PlainText(element.Label))
+		}
+		if element.Label != "" || element.Identifier != "" || element.Value != "" || id.name == "an unlabeled element" {
+			id.name = describeElement(element)
+		}
+	}
+	return nil
+}
+
+func (id *targetIdentity) matches(element accessibility.Element, complete bool) bool {
+	if id.class != "" && element.Class != "" && element.Class != id.class {
+		return false
+	}
+	if id.typ != 0 && element.Type != 0 && element.Type != id.typ {
+		return false
+	}
+	if id.identifier != "" {
+		if complete || element.Identifier != "" {
+			return element.Identifier == id.identifier
+		}
+		return true
+	}
+	if id.live && element.Identifier != "" {
+		return false
+	}
+	label := strings.TrimSpace(PlainText(element.Label))
+	if id.label != "" {
+		if complete || label != "" {
+			return label == id.label
+		}
+		return true
+	}
+	return !id.live || label == ""
+}
+
+func (id *targetIdentity) replacedError(element accessibility.Element) error {
+	if described := describeElement(element); described != id.name {
+		return E.Extend(fault.ErrNotFound, id.name, " is gone; its reference now points to ", described, "; read the screen again")
+	}
+	return E.Extend(fault.ErrNotFound, id.name, " is gone; its reference now points to another element; read the screen again")
 }

@@ -47,6 +47,7 @@ type axSession struct {
 	grant    *hidGrant
 	acted    bool
 	previous *accessibility.LayoutFrame
+	origin   targetIdentity
 
 	target    Aim
 	settled   time.Time
