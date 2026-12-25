@@ -11,6 +11,10 @@ int64_t swipt_local_pb_change_count(void) {
     return UIPasteboard.generalPasteboard.changeCount;
 }
 
+bool swipt_local_pb_synced(void) {
+    return [UIPasteboard.generalPasteboard itemSetWithPasteboardTypes:@[@"com.apple.is-remote-clipboard"]].count > 0;
+}
+
 void swipt_local_pb_read(int64_t maximum_size, swipt_local_pb_snapshot *out) {
     @autoreleasepool {
         UIPasteboard *pasteboard = UIPasteboard.generalPasteboard;

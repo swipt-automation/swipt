@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/sagernet/sing/common"
@@ -97,6 +98,7 @@ type Client struct {
 	device *coredevice.Device
 	logger logger.ContextLogger
 	nonce  string
+	synced SyncedReads
 
 	access sync.Mutex
 	writes int64
@@ -246,18 +248,44 @@ func (s Snapshot) Concealed() bool {
 	})
 }
 
-// Synced reports whether the content came from another device through Universal
-// Clipboard.
-func (s Snapshot) Synced() bool {
-	return slices.ContainsFunc(s.Items, func(item Item) bool { return slices.Contains(item.Types, typeSynced) })
-}
-
 func (c *Client) Read(ctx context.Context, maximumSize int64) (Snapshot, error) {
 	snapshot, err := c.pull(ctx, policyThreshold(maximumSize))
 	if errors.Is(err, ErrRefused) {
+		end, waitErr := c.synced.Begin(ctx)
+		if waitErr != nil {
+			return Snapshot{}, waitErr
+		}
+		defer end()
 		return c.readSynced(ctx, maximumSize, err)
 	}
 	return snapshot, err
+}
+
+// useractivityd shows a paste dialog while it fetches synced content above
+// 10240 bytes. It keeps one reference to the dialog and dismisses it up to 1.5
+// seconds after the data arrives, so a fetch that starts earlier replaces the
+// reference and leaves the first dialog on the screen (iOS 17.3.1 21D61,
+// showProgressUI: 0x10002cf00, hideProgressUI: 0x10002d8b4; iOS 27.2 24C5037i,
+// showProgressUI: 0x1000483e4).
+const syncedReadInterval = 2 * time.Second
+
+type SyncedReads struct {
+	access sync.Mutex
+	last   time.Time
+}
+
+func (r *SyncedReads) Begin(ctx context.Context) (end func(), err error) {
+	r.access.Lock()
+	select {
+	case <-time.After(time.Until(r.last.Add(syncedReadInterval))):
+		return func() {
+			r.last = time.Now()
+			r.access.Unlock()
+		}, nil
+	case <-ctx.Done():
+		r.access.Unlock()
+		return nil, context.Cause(ctx)
+	}
 }
 
 // dtpasteboardd refuses a PULL of synced content but answers RESOLVE for it,

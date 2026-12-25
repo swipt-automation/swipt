@@ -26,6 +26,8 @@ const localPasteboardChanged = "com.apple.pasteboard.notify.changed"
 type localPasteboard struct {
 	observe func(context.Context, []string, func(), func(string)) error
 
+	synced pasteboard.SyncedReads
+
 	access  sync.Mutex
 	written int64
 }
@@ -34,7 +36,14 @@ func (b *iosLocalBackend) NewPasteboard(context.Context) pasteboardClient {
 	return &localPasteboard{observe: b.ObserveNotifications, written: -1}
 }
 
-func (p *localPasteboard) Read(_ context.Context, maximumSize int64) (pasteboard.Snapshot, error) {
+func (p *localPasteboard) Read(ctx context.Context, maximumSize int64) (pasteboard.Snapshot, error) {
+	if bool(C.swipt_local_pb_synced()) {
+		end, err := p.synced.Begin(ctx)
+		if err != nil {
+			return pasteboard.Snapshot{}, err
+		}
+		defer end()
+	}
 	snapshot, _ := p.read(maximumSize)
 	if snapshot.Concealed() {
 		return pasteboard.Snapshot{}, E.Extend(pasteboard.ErrRefused, "the pasteboard holds a concealed item")
@@ -78,7 +87,12 @@ func (p *localPasteboard) Watch(ctx context.Context, changed func(pasteboard.Sna
 	for {
 		select {
 		case <-signal:
-			if int64(C.swipt_local_pb_change_count()) == last {
+			changeCount := int64(C.swipt_local_pb_change_count())
+			if changeCount == last {
+				continue
+			}
+			if bool(C.swipt_local_pb_synced()) {
+				last = changeCount
 				continue
 			}
 			var snapshot pasteboard.Snapshot
@@ -86,7 +100,7 @@ func (p *localPasteboard) Watch(ctx context.Context, changed func(pasteboard.Sna
 			p.access.Lock()
 			own := last == p.written
 			p.access.Unlock()
-			if !own && !snapshot.Empty() && !snapshot.Concealed() && !snapshot.Synced() {
+			if !own && !snapshot.Empty() && !snapshot.Concealed() {
 				changed(snapshot)
 			}
 		case err := <-observed:
