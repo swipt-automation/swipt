@@ -5,6 +5,7 @@ import type {
   DeviceInfo,
   DisplayState,
   InstalledApplication,
+  NewPasteboardItem,
   PasteboardItem,
   PowerState,
   SimulatedLocation,
@@ -114,72 +115,76 @@ export const enableJIT = (
     options,
   );
 
-export const pasteboard = (options?: Options) =>
-  invoke<string | null>("device.pasteboard", [], {
-    signal: signalOf(check(options, [])),
-  });
-export const setPasteboard = (text: string | null, options?: Options) => {
-  if (text !== null && typeof text !== "string") {
-    throw new TypeError("the text must be a string or null");
-  }
-  return act("device.setPasteboard", [text], check(options, []));
-};
-
-export const pasteboardItems = async (
-  options?: Options & { readonly maximumSize?: number },
-): Promise<PasteboardItem[]> => {
-  const { maximumSize } = optionsOf(options, ["maximumSize"]);
-  if (
-    maximumSize !== undefined &&
-    (!Number.isSafeInteger(maximumSize) || (maximumSize as number) < 0)
-  ) {
-    throw new TypeError("maximumSize must be a non-negative integer");
-  }
-  const items = await invoke<
-    {
-      representations: { type: string; size: number; data: string | null }[];
-    }[]
-  >("device.pasteboardItems", maximumSize === undefined ? [] : [maximumSize], {
-    signal: signalOf(options),
-  });
-  return items.map(({ representations }) => ({
-    representations: representations.map(({ type, size, data }) => ({
-      type,
-      size,
-      data: data === null ? null : native.take(data),
-    })),
-  }));
-};
-export const setPasteboardItems = async (
-  items: readonly {
-    readonly representations: readonly {
-      readonly type: string;
-      readonly data: Uint8Array;
-    }[];
-  }[],
-  options?: Options,
-) => {
-  check(options, []);
-  for (const { representations } of items) {
-    for (const { type, data } of representations) {
-      if (typeof type !== "string" || type === "") {
-        throw new TypeError("the type must be a non-empty string");
-      }
-      if (!(data instanceof Uint8Array)) {
-        throw new TypeError("the data must be a Uint8Array");
+const pasteboardText = Object.freeze({
+  get: (options?: Options) =>
+    invoke<string | null>("device.pasteboard", [], {
+      signal: signalOf(check(options, [])),
+    }),
+  set: (text: string | null, options?: Options) => {
+    if (text !== null && typeof text !== "string") {
+      throw new TypeError("the text must be a string or null");
+    }
+    return act("device.setPasteboard", [text], check(options, []));
+  },
+});
+const pasteboardItems = Object.freeze({
+  get: async (
+    options?: Options & { readonly maximumSize?: number },
+  ): Promise<PasteboardItem[]> => {
+    const { maximumSize } = optionsOf(options, ["maximumSize"]);
+    if (
+      maximumSize !== undefined &&
+      (!Number.isSafeInteger(maximumSize) || (maximumSize as number) < 0)
+    ) {
+      throw new TypeError("maximumSize must be a non-negative integer");
+    }
+    const items = await invoke<
+      {
+        representations: { type: string; size: number; data: string | null }[];
+      }[]
+    >(
+      "device.pasteboardItems",
+      maximumSize === undefined ? [] : [maximumSize],
+      { signal: signalOf(options) },
+    );
+    return items.map(({ representations }) => ({
+      representations: representations.map(({ type, size, data }) => ({
+        type,
+        size,
+        data: data === null ? null : native.take(data),
+      })),
+    }));
+  },
+  set: async (items: readonly NewPasteboardItem[], options?: Options) => {
+    check(options, []);
+    for (const { representations } of items) {
+      for (const { type, data } of representations) {
+        if (typeof type !== "string" || type === "") {
+          throw new TypeError("the type must be a non-empty string");
+        }
+        if (!(data instanceof Uint8Array)) {
+          throw new TypeError("the data must be a Uint8Array");
+        }
       }
     }
-  }
-  await act(
-    "device.setPasteboardItems",
-    [
-      items.map(({ representations }) => ({
-        representations: representations.map(({ type, data }) => ({
-          type,
-          data: native.put(data),
+    await act(
+      "device.setPasteboardItems",
+      [
+        items.map(({ representations }) => ({
+          representations: representations.map(({ type, data }) => ({
+            type,
+            data: native.put(data),
+          })),
         })),
-      })),
-    ],
-    options,
-  );
-};
+      ],
+      options,
+    );
+  },
+});
+export const pasteboard = Object.freeze(
+  Object.assign((options?: Options) => pasteboardText.get(options), {
+    text: pasteboardText,
+    items: pasteboardItems,
+  }),
+);
+export const setPasteboard = pasteboardText.set;

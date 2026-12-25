@@ -5,7 +5,9 @@ import { appIntents } from "./ios/app-intents";
 interface DeviceModules {
   "@swipt/api/ios/accessibility": typeof import("@swipt/api/ios/accessibility");
   "@swipt/api/ios/input": typeof import("@swipt/api/ios/input");
-  "@swipt/api/ios/device": typeof import("@swipt/api/ios/device");
+  "@swipt/api/ios/device": typeof import("@swipt/api/ios/device") & {
+    setPasteboard: (typeof import("@swipt/api/ios/device"))["pasteboard"]["text"]["set"];
+  };
   "@swipt/api/ios/process": typeof import("@swipt/api/ios/process");
   "@swipt/api/ios/screen": typeof import("@swipt/api/ios/screen");
   "@swipt/api/ios/app-intents": typeof import("@swipt/api/ios/app-intents");

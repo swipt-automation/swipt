@@ -12,7 +12,7 @@ var manifest []byte
 //   - api/*.d.ts: delete the @available apiLevel annotations, and merge defineAction's stream into run as an async generator.
 //   - internal/proto: delete the reserved fields and renumber the rest.
 //   - internal/api: delete unversionedLevel and reject requests without swipt-api-level.
-//   - internal/automation/runtime: delete the renamed specifiers of the iOS modules from extension.ts.
+//   - internal/automation/runtime: delete the renamed specifiers of the iOS modules from extension.ts, and calling pasteboard and setPasteboard from ios/device.ts and device.ios.ts.
 //   - internal/automation: delete the manifests without platforms from manifest.go.
 var Level, OldestLevel, MinimumIOSVersion, MinimumAndroidSDK, PeerDependencies = func() (int64, int64, int, int, map[string]string) {
 	var fields struct {

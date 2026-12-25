@@ -84,6 +84,13 @@ export interface PasteboardRepresentation {
   readonly data: Uint8Array | null;
 }
 
+export interface NewPasteboardItem {
+  readonly representations: readonly {
+    readonly type: string;
+    readonly data: Uint8Array;
+  }[];
+}
+
 export interface SimulatedLocation {
   readonly latitude: number;
   readonly longitude: number;
@@ -134,31 +141,26 @@ export declare function enableJIT(
   options?: CallOptions & { pid?: number },
 ): Promise<void>;
 
-export declare function pasteboard(
-  options?: CallOptions,
-): Promise<string | null>;
-export declare function setPasteboard(
-  text: string | null,
-  options?: CallOptions,
-): Promise<void>;
-/**
- * Content that Universal Clipboard synced from another device has only common
- * text, image and document types.
- * @available apiLevel 7
- */
-export declare function pasteboardItems(
-  options?: CallOptions & { maximumSize?: number },
-): Promise<PasteboardItem[]>;
-/** @available apiLevel 7 */
-export declare function setPasteboardItems(
-  items: readonly {
-    readonly representations: readonly {
-      readonly type: string;
-      readonly data: Uint8Array;
-    }[];
-  }[],
-  options?: CallOptions,
-): Promise<void>;
+/** @available apiLevel 8 */
+export declare const pasteboard: {
+  readonly text: {
+    get(options?: CallOptions): Promise<string | null>;
+    set(text: string | null, options?: CallOptions): Promise<void>;
+  };
+  readonly items: {
+    /**
+     * Content that Universal Clipboard synced from another device has only
+     * common text, image and document types.
+     */
+    get(
+      options?: CallOptions & { maximumSize?: number },
+    ): Promise<PasteboardItem[]>;
+    set(
+      items: readonly NewPasteboardItem[],
+      options?: CallOptions,
+    ): Promise<void>;
+  };
+};
 
 /**
  * The WGS-84 location Swipt simulates, kept across restarts of Swipt until it is
