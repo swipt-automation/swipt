@@ -25,15 +25,9 @@ struct PairingSetupView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         SetupStepLine(number: 1, text: Text("Go to Settings › Privacy & Security › Developer Mode."))
                         SetupStepLine(number: 2, text: Text("Tap “\("Pair with \(session.hostName)")”."))
-                        SetupStepLine(number: 3, text: Text("Enter the pairing code shown in the Live Activity."))
                     }
-                    switch session.state {
-                    case .code(let pin):
-                        PairingCodeView(pin: pin)
-                    case .waiting:
+                    if session.isInProgress {
                         InlineProgress("Waiting for Settings")
-                    case .idle, .failed:
-                        EmptyView()
                     }
                 }
             } actions: {
@@ -111,19 +105,5 @@ struct PairingSetupView: View {
                 alert = AlertState(String(localized: "Couldn’t Import the Pairing File"), error: error)
             }
         }
-    }
-}
-
-private struct PairingCodeView: View {
-    let pin: String
-
-    var body: some View {
-        Text(verbatim: PairingSession.grouped(pin))
-            .font(.system(size: 48, weight: .semibold, design: .monospaced))
-            .minimumScaleFactor(0.5)
-            .lineLimit(1)
-            .textSelection(.enabled)
-            .accessibilityLabel(Text(verbatim: pin.map(String.init).joined(separator: " ")))
-            .padding(.vertical, 8)
     }
 }

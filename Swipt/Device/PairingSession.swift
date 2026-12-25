@@ -8,7 +8,6 @@ final class PairingSession {
     enum State: Equatable {
         case idle
         case waiting
-        case code(String)
         case failed(DeviceProblem)
     }
 
@@ -34,12 +33,7 @@ final class PairingSession {
         self.device = device
     }
 
-    var isInProgress: Bool {
-        switch state {
-        case .waiting, .code: true
-        default: false
-        }
-    }
+    var isInProgress: Bool { state == .waiting }
 
     func start() {
         guard responder == nil else { return }
@@ -71,7 +65,7 @@ final class PairingSession {
         continuedTask.onExpire = { [weak self] in self?.cancel() }
         continuedTask.submit(title: String(localized: "Pair in Settings"), subtitle: settingsPath)
         self.continuedTask = continuedTask
-        continuedTask.setProgress(completed: 1, total: 3)
+        continuedTask.setProgress(completed: 1, total: 2)
         watchAppState()
     }
 
@@ -90,10 +84,6 @@ final class PairingSession {
     private func handle(_ event: PairingEvent) {
         guard responder != nil else { return }
         switch event {
-        case .pin(let pin):
-            state = .code(pin)
-            continuedTask?.update(title: String(localized: "Pairing Code: \(Self.grouped(pin))"), subtitle: settingsPath)
-            continuedTask?.setProgress(completed: 2, total: 3)
         case .paired(let record):
             do {
                 try PairingStore.shared.save(record)
@@ -102,7 +92,7 @@ final class PairingSession {
                 return
             }
             continuedTask?.update(title: String(localized: "Paired"), subtitle: String(localized: "Tap to return to Swipt"))
-            continuedTask?.setProgress(completed: 3, total: 3)
+            continuedTask?.setProgress(completed: 2, total: 2)
             finish(succeeded: true)
             state = .idle
         case .failed(let message):
@@ -135,16 +125,6 @@ final class PairingSession {
     private func backgroundTimeRanOut() {
         guard isInProgress, UIApplication.shared.applicationState == .background else { return }
         fail(DeviceProblem(kind: .pairing, message: String(localized: "Swipt couldn’t keep waiting for Settings in the background.")))
-    }
-
-    static func grouped(_ pin: String) -> String {
-        var groups: [Substring] = []
-        var rest = Substring(pin)
-        while !rest.isEmpty {
-            groups.append(rest.prefix(3))
-            rest = rest.dropFirst(3)
-        }
-        return groups.joined(separator: " ")
     }
 
     private func watchAppState() {

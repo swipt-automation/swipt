@@ -209,7 +209,6 @@ nonisolated final class ActionEvents: NSObject, LibSwiptActionObserverProtocol, 
 }
 
 nonisolated enum PairingEvent: Sendable {
-    case pin(String)
     case paired(Data)
     case failed(String)
 }
@@ -219,10 +218,6 @@ nonisolated final class PairingEvents: NSObject, LibSwiptPairingHandlerProtocol,
 
     init(_ deliver: @escaping @Sendable (PairingEvent) -> Void) {
         self.deliver = deliver
-    }
-
-    func onPIN(_ pin: String?) {
-        deliver(.pin(pin ?? ""))
     }
 
     func onPaired(_ record: Data?) {

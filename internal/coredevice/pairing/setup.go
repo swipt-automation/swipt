@@ -187,11 +187,14 @@ func identityTLV(record *Record, key []byte, labels signLabels, hostName string)
 	signed := slices.Concat(signKey, []byte(record.Identifier), record.PublicKey)
 	// Info keys and placeholder addresses match idevice PairableHost
 	// (idevice 3854a5d, idevice/src/remote_pairing/responder.rs:438-447).
+	// Settings lists the hosts that share a serial number as one and unpairs
+	// them together (iOS 27.2 24B5110a, SecuritySettings
+	// -[DeveloperModeViewController hostKeyForRecord:] and unpairDevice:).
 	info, err := opack.Marshal(map[string]any{
 		"altIRK":                      record.HostIRK,
 		"btAddr":                      "11:22:33:44:55:66",
 		"mac":                         []byte{0x11, 0x22, 0x33, 0x44, 0x55, 0x66},
-		"remotepairing_serial_number": "AAAAAAAAAAAA",
+		"remotepairing_serial_number": record.Identifier,
 		"accountID":                   record.Identifier,
 		"remotepairing_udid":          "",
 		"model":                       responderModel,

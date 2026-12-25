@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"math/big"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -43,10 +44,11 @@ const (
 )
 
 type ResponderOptions struct {
-	HostName string
-	OnPIN    func(pin string)
-	Identity *Record
-	Logger   logger.ContextLogger
+	HostName   string
+	SameDevice bool
+	OnPIN      func(pin string)
+	Identity   *Record
+	Logger     logger.ContextLogger
 }
 
 type Responder struct {
@@ -199,6 +201,23 @@ func (r *Responder) Accept(ctx context.Context) (*Record, error) {
 
 func (r *Responder) serve(state *acceptState, netConn net.Conn) {
 	r.logger.Debug("pairing connection from ", netConn.RemoteAddr())
+	if r.options.SameDevice {
+		addresses, err := net.InterfaceAddrs()
+		if err != nil {
+			netConn.Close()
+			state.report(acceptResult{err: E.Cause(err, "list interface addresses")})
+			return
+		}
+		remote := netConn.RemoteAddr().(*net.TCPAddr).IP
+		if !slices.ContainsFunc(addresses, func(address net.Addr) bool {
+			network, isNetwork := address.(*net.IPNet)
+			return isNetwork && network.IP.Equal(remote)
+		}) {
+			netConn.Close()
+			r.logger.Debug("pairing connection from ", netConn.RemoteAddr(), " refused: another device")
+			return
+		}
+	}
 	stopClose := context.AfterFunc(state.ctx, func() { netConn.Close() })
 	c := newConn(netConn, originDevice)
 	record, attempt, err := r.pair(state, c)
@@ -302,7 +321,7 @@ func (r *Responder) handshake(c *conn) error {
 			"minimumSupportedWireProtocolVersion": responderMinimumWireProtocol,
 			"deviceOptions": object{
 				"allowsPairSetup":                 true,
-				"allowsPinlessPairing":            false,
+				"allowsPinlessPairing":            r.options.SameDevice,
 				"allowsIncomingTunnelConnections": false,
 				"allowsUpgradeOfLockdownPairings": false,
 				"allowsSharingSensitiveInfo":      false,
@@ -319,11 +338,14 @@ func (r *Responder) handshake(c *conn) error {
 }
 
 func (r *Responder) pairSetup(state *acceptState, c *conn) (*Record, uint64, error) {
-	number, err := rand.Int(rand.Reader, big.NewInt(1000000))
-	if err != nil {
-		return nil, 0, err
+	pin := pinlessSetupCode
+	if !r.options.SameDevice {
+		number, err := rand.Int(rand.Reader, big.NewInt(1000000))
+		if err != nil {
+			return nil, 0, err
+		}
+		pin = fmt.Sprintf("%06d", number.Int64())
 	}
-	pin := fmt.Sprintf("%06d", number.Int64())
 	server := newSRPServer(pin)
 	state.access.Lock()
 	if state.ctx.Err() != nil {
@@ -332,7 +354,9 @@ func (r *Responder) pairSetup(state *acceptState, c *conn) (*Record, uint64, err
 	}
 	state.attempt++
 	attempt := state.attempt
-	r.options.OnPIN(pin)
+	if !r.options.SameDevice {
+		r.options.OnPIN(pin)
+	}
 	state.access.Unlock()
 	record, err := r.pairSetupSteps(c, server)
 	if err != nil {

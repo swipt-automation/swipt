@@ -4,7 +4,7 @@ import UIKit
 struct PairingGuideView: View {
     let hostName: String
 
-    private static var size: CGSize { UIDevice.isPad ? CGSize(width: 652, height: 134) : CGSize(width: 272, height: 252) }
+    private static var size: CGSize { UIDevice.isPad ? CGSize(width: 428, height: 134) : CGSize(width: 272, height: 252) }
 
     var body: some View {
         Canvas { context, canvasSize in
@@ -51,11 +51,6 @@ private struct GuideList {
     var sidebarSelected = false
     var blocks: [GuideBlock]
     var scroll: GuideScroll?
-}
-
-private enum GuideScreen {
-    case list(GuideList)
-    case code
 }
 
 private struct GuidePainter {
@@ -106,7 +101,7 @@ private struct GuidePainter {
             blocks: [.group([.blank()]), .header(Text("Transparency Logs")), .group([.blank()]),
                      .header(Text("Security")), .group(securityRows(all: true))],
             scroll: GuideScroll(position: 0.95, length: 0.32))
-        let rows: [[GuideScreen]] = [[.list(settings), .list(privacy)], [.list(developerMode), .code]]
+        let rows = [[settings, privacy], [developerMode]]
         for (screen, frame) in place(rows, size: CGSize(width: 120, height: 116), gap: 28, rowGap: 16, canvasWidth: canvasWidth) {
             var cropped = context
             cropped.clip(to: Path(frame.insetBy(dx: -2, dy: -2)))
@@ -116,7 +111,7 @@ private struct GuidePainter {
             var inner = cropped
             inner.clip(to: Path(roundedRect: device.insetBy(dx: 2, dy: 2).divided(atDistance: 14, from: .minYEdge).remainder, cornerRadius: 12))
             var page = GuidePainter(context: inner, hostName: hostName)
-            page.drawPhoneScreen(screen, in: frame)
+            page.drawPhoneList(screen, in: frame)
             var fade = context
             fade.blendMode = .destinationOut
             fade.fill(
@@ -131,18 +126,18 @@ private struct GuidePainter {
             blocks: [.group(Array(repeating: .blank(), count: 2)), .header(Text("Transparency Logs")), .group([.blank()]),
                      .header(Text("Security")), .group(securityRows(all: false)), .group([.blank()])],
             scroll: GuideScroll(position: 0.92, length: 0.28))
-        let rows: [[GuideScreen]] = [[.list(privacy), .list(developerMode), .code]]
+        let rows = [[privacy, developerMode]]
         for (screen, frame) in place(rows, size: CGSize(width: 200, height: 130), gap: 24, rowGap: 0, canvasWidth: canvasWidth) {
             context.stroke(Path(roundedRect: frame, cornerRadius: 12), with: .color(frameStroke), lineWidth: 2.5)
             var inner = context
             inner.clip(to: Path(roundedRect: frame.insetBy(dx: 2, dy: 2), cornerRadius: 10))
             var page = GuidePainter(context: inner, hostName: hostName)
-            page.drawPadScreen(screen, in: frame)
+            page.drawPadList(screen, in: frame)
         }
     }
 
-    private mutating func place(_ rows: [[GuideScreen]], size: CGSize, gap: CGFloat, rowGap: CGFloat, canvasWidth: CGFloat) -> [(GuideScreen, CGRect)] {
-        var placed: [(GuideScreen, CGRect)] = []
+    private mutating func place(_ rows: [[GuideList]], size: CGSize, gap: CGFloat, rowGap: CGFloat, canvasWidth: CGFloat) -> [(GuideList, CGRect)] {
+        var placed: [(GuideList, CGRect)] = []
         for (row, screens) in rows.enumerated() {
             let left = (canvasWidth - CGFloat(screens.count) * (size.width + gap) + gap) / 2
             for (column, screen) in screens.enumerated() {
@@ -156,37 +151,11 @@ private struct GuidePainter {
         return placed
     }
 
-    private mutating func drawPhoneScreen(_ screen: GuideScreen, in frame: CGRect) {
-        switch screen {
-        case .list(let list):
-            drawPhoneList(list, in: frame)
-        case .code:
-            drawCode(in: frame.divided(atDistance: 18, from: .minYEdge).remainder, bannerWidth: frame.width - 12)
-        }
-    }
-
     private mutating func drawPhoneList(_ list: GuideList, in frame: CGRect) {
         drawTitle(list.title, back: list.back, in: CGRect(x: frame.minX, y: frame.minY + 17, width: frame.width, height: 10))
         drawBlocks(list.blocks, in: CGRect(x: frame.minX + 9, y: frame.minY + 29, width: frame.width - 18, height: frame.height - 31), rowHeight: 12)
         if let scroll = list.scroll {
             drawScroll(scroll, x: frame.maxX - 4.5, top: frame.minY + 24, height: frame.height - 30)
-        }
-    }
-
-    private mutating func drawPadScreen(_ screen: GuideScreen, in frame: CGRect) {
-        switch screen {
-        case .list(let list):
-            drawPadList(list, in: frame)
-        case .code:
-            drawCode(in: frame.insetBy(dx: 2, dy: 2), bannerWidth: 112)
-            let close = CGRect(x: frame.minX + 6, y: frame.minY + 6, width: 11, height: 11)
-            context.fill(Path(ellipseIn: close), with: .color(groupFill))
-            var cross = Path()
-            cross.move(to: CGPoint(x: close.minX + 3.5, y: close.minY + 3.5))
-            cross.addLine(to: CGPoint(x: close.maxX - 3.5, y: close.maxY - 3.5))
-            cross.move(to: CGPoint(x: close.maxX - 3.5, y: close.minY + 3.5))
-            cross.addLine(to: CGPoint(x: close.minX + 3.5, y: close.maxY - 3.5))
-            context.stroke(cross, with: .color(.primary), style: StrokeStyle(lineWidth: 0.9, lineCap: .round))
         }
     }
 
@@ -208,28 +177,6 @@ private struct GuidePainter {
         drawBlocks(list.blocks, in: CGRect(x: side.maxX + 6, y: frame.minY + 18, width: frame.maxX - side.maxX - 14, height: frame.height), rowHeight: 11)
         if let scroll = list.scroll {
             drawScroll(scroll, x: frame.maxX - 4.5, top: frame.minY + 6, height: frame.height - 12)
-        }
-    }
-
-    private mutating func drawCode(in rect: CGRect, bannerWidth: CGFloat) {
-        let banner = CGRect(x: rect.midX - bannerWidth / 2, y: rect.minY + 4, width: bannerWidth, height: 24)
-        context.fill(Path(roundedRect: banner, cornerRadius: 9), with: .color(groupFill))
-        drawHighlight(banner, cornerRadius: 9)
-        let icon = CGRect(x: banner.minX + 5, y: banner.midY - 6, width: 12, height: 12)
-        context.fill(Path(roundedRect: icon, cornerRadius: 3), with: .color(Color(red: 0.92549, green: 0.93725, blue: 0.94510)))
-        context.draw(Image("SwiptIcon"), in: icon)
-        let ring = CGRect(x: banner.maxX - 15, y: banner.midY - 5, width: 10, height: 10)
-        context.stroke(Path(ellipseIn: ring), with: .color(.primary), lineWidth: 1.2)
-        context.fill(Path(roundedRect: ring.insetBy(dx: 3.4, dy: 3.4), cornerRadius: 0.6), with: .color(.primary))
-        let available = ring.minX - icon.maxX - 8
-        drawFitted(Text("Pairing Code: \("123 456")"), size: 5.5, weight: .bold, color: .primary, available: available, at: CGPoint(x: icon.maxX + 4, y: banner.midY - 3.5), anchor: .leading)
-        drawFitted(Text("Privacy & Security › Developer Mode"), size: 4.2, weight: .regular, color: .secondary, available: available, at: CGPoint(x: icon.maxX + 4, y: banner.midY + 3.5), anchor: .leading)
-        let middle = (banner.maxY + rect.maxY) / 2
-        for (index, length) in [34.0, 46.0].enumerated() {
-            context.fill(Path(roundedRect: CGRect(x: rect.midX - length / 2, y: middle - 16 + CGFloat(index) * 6.5, width: length, height: 4), cornerRadius: 2), with: .color(indicator))
-        }
-        for index in 0..<6 {
-            context.fill(Path(roundedRect: CGRect(x: rect.midX - 26.5 + CGFloat(index) * 9.5, y: middle + 2, width: 6, height: 1.5), cornerRadius: 0.75), with: .color(.primary))
         }
     }
 

@@ -11,7 +11,6 @@ import (
 )
 
 type PairingHandler interface {
-	OnPIN(pin string)
 	OnPaired(record []byte)
 	OnPairingFailed(message string)
 }
@@ -34,14 +33,10 @@ func (d *Device) NewPairingResponder(hostName string, record []byte, handler Pai
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	responder, err := pairing.NewResponder(pairing.ResponderOptions{
-		HostName: hostName,
-		Identity: identity,
-		OnPIN: func(pin string) {
-			if ctx.Err() == nil {
-				handler.OnPIN(pin)
-			}
-		},
-		Logger: d.logFactory.NewLogger("pairing"),
+		HostName:   hostName,
+		SameDevice: true,
+		Identity:   identity,
+		Logger:     d.logFactory.NewLogger("pairing"),
 	})
 	if err != nil {
 		cancel()
