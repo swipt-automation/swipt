@@ -9,6 +9,7 @@ import (
 	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
 	"github.com/swipt-automation/swipt/internal/coredevice/apps"
 	"github.com/swipt-automation/swipt/internal/coredevice/debugserver"
+	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
 	"github.com/swipt-automation/swipt/internal/coredevice/display"
 	"github.com/swipt-automation/swipt/internal/coredevice/hid"
 	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
@@ -68,6 +69,7 @@ type backend interface {
 	BacklightState(ctx context.Context) (string, error)
 	Locked(ctx context.Context) (bool, error)
 	ObserveNotifications(ctx context.Context, names []string, ready func(), notify func(name string)) error
+	SmartBattery(ctx context.Context) (*diagnostics.SmartBattery, error)
 
 	NewHID(display func() int, mode hid.KeyboardMode) hidInput
 	NewPasteboard(ctx context.Context) pasteboardClient

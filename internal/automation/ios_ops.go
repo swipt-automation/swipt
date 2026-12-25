@@ -76,6 +76,8 @@ func readState(ctx context.Context, phone *device.Phone, name string) (any, erro
 		return phone.Locked(ctx)
 	case "display":
 		return phone.Display(ctx)
+	case "power":
+		return phone.Power(ctx)
 	}
 	return nil, E.Cause1(ErrInvalid, E.New("unknown state ", strconv.Quote(name)))
 }
@@ -409,6 +411,10 @@ func watchDeviceState(ctx context.Context, call *operation, publish func(any), e
 	case "locked", "display":
 		go func() {
 			ended(phone.WatchState(ctx, name, publish))
+		}()
+	case "power":
+		go func() {
+			ended(phone.WatchPower(ctx, func(state device.PowerState) { publish(state) }))
 		}()
 	case "simulatedLocation":
 		go call.engine.host.options.Device.location.watch(ctx, publish)

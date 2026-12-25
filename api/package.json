@@ -1,7 +1,7 @@
 {
   "name": "@swipt/api",
   "version": "0.1.0",
-  "apiLevel": 6,
+  "apiLevel": 7,
   "oldestAPILevel": 2,
   "minimumIOSVersion": 17,
   "minimumJailbrokenIOSVersion": 16.4,

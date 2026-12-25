@@ -11,6 +11,7 @@
 		5C0000000000000000000202 /* GRDB-dynamic in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000A02 /* GRDB-dynamic */; };
 		5C0000000000000000000203 /* Atomics in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000A04 /* Atomics */; };
 		5C0000000000000000000204 /* Perception in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000A06 /* Perception */; };
+		5C0000000000000000000230 /* MarkdownView in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000A08 /* MarkdownView */; };
 		5C0000000000000000000205 /* LibSwipt.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0000000000000000000102 /* LibSwipt.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		5C0000000000000000000206 /* GRDB-dynamic in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000A02 /* GRDB-dynamic */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		5C0000000000000000000207 /* Autolinked in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C7DF07ACFBB6A242C3561F57 /* Autolinked */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -106,6 +107,7 @@
 				5C0000000000000000000202 /* GRDB-dynamic in Frameworks */,
 				5C0000000000000000000203 /* Atomics in Frameworks */,
 				5C0000000000000000000204 /* Perception in Frameworks */,
+				5C0000000000000000000230 /* MarkdownView in Frameworks */,
 				B8518CE5FDAB7DF459E6F68D /* ReactHeaders in Frameworks */,
 				E607909C20CB8315345A1B6A /* ReactNativeHeaders in Frameworks */,
 				6526CB368C2B58922CB3D462 /* ReactNativeDependenciesHeaders in Frameworks */,
@@ -193,6 +195,7 @@
 				5C0000000000000000000A02 /* GRDB-dynamic */,
 				5C0000000000000000000A04 /* Atomics */,
 				5C0000000000000000000A06 /* Perception */,
+				5C0000000000000000000A08 /* MarkdownView */,
 				498E50E31DE999B1E37B3BA3 /* ReactHeaders */,
 				13FCB96423C3DCD21CCCA838 /* ReactNativeHeaders */,
 				35275AB4768CC953FE98900B /* ReactNativeDependenciesHeaders */,
@@ -309,6 +312,7 @@
 				5C0000000000000000000A01 /* XCRemoteSwiftPackageReference "GRDB" */,
 				5C0000000000000000000A03 /* XCRemoteSwiftPackageReference "swift-atomics" */,
 				5C0000000000000000000A05 /* XCRemoteSwiftPackageReference "swift-perception" */,
+				5C0000000000000000000A07 /* XCRemoteSwiftPackageReference "MarkdownView" */,
 				863A1402A50C477833EDD307 /* XCLocalSwiftPackageReference "build/xcframeworks" */,
 				3A394E5107344B7A414D6CF6 /* XCLocalSwiftPackageReference "build/generated/autolinking" */,
 				E2B7FB9E6BA3DE86AD9025E7 /* XCLocalSwiftPackageReference "build/generated/ios" */,
@@ -739,6 +743,14 @@
 				minimumVersion = 2.0.12;
 			};
 		};
+		5C0000000000000000000A07 /* XCRemoteSwiftPackageReference "MarkdownView" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Lakr233/MarkdownView";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.9.4;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -756,6 +768,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5C0000000000000000000A05 /* XCRemoteSwiftPackageReference "swift-perception" */;
 			productName = Perception;
+		};
+		5C0000000000000000000A08 /* MarkdownView */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5C0000000000000000000A07 /* XCRemoteSwiftPackageReference "MarkdownView" */;
+			productName = MarkdownView;
 		};
 		5C0000000000000000000A12 /* GRDB */ = {
 			isa = XCSwiftPackageProductDependency;

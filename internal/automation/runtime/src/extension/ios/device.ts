@@ -5,6 +5,7 @@ import type {
   DeviceInfo,
   DisplayState,
   InstalledApplication,
+  PowerState,
   SimulatedLocation,
 } from "@swipt/api/ios/device";
 
@@ -39,6 +40,7 @@ export const screenshot = (options?: Options) =>
 export const foregroundApplication = state<string>("foreground");
 export const locked = state<boolean>("locked");
 export const displayState = state<DisplayState>("display");
+export const power = state<PowerState>("power");
 export const simulatedLocation = Object.freeze({
   ...state<SimulatedLocation | null>("simulatedLocation"),
   set: (location: SimulatedLocation | null, options?: Options) => {

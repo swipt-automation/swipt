@@ -14,6 +14,7 @@ import (
 	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
 	"github.com/swipt-automation/swipt/internal/coredevice/apps"
 	"github.com/swipt-automation/swipt/internal/coredevice/debugserver"
+	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
 	"github.com/swipt-automation/swipt/internal/coredevice/display"
 	"github.com/swipt-automation/swipt/internal/coredevice/hid"
 	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
@@ -141,6 +142,10 @@ func (b *remoteBackend) ObserveNotifications(ctx context.Context, names []string
 			return E.New("the notification proxy stopped")
 		}
 	}
+}
+
+func (b *remoteBackend) SmartBattery(ctx context.Context) (*diagnostics.SmartBattery, error) {
+	return diagnostics.ReadSmartBattery(ctx, b.Device)
 }
 
 func (b *remoteBackend) NewHID(display func() int, mode hid.KeyboardMode) hidInput {

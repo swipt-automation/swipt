@@ -33,7 +33,7 @@ const (
 
 var iosSystemFrameworks = []string{
 	"Accelerate", "AVFoundation", "CoreFoundation", "CoreGraphics", "CoreLocation",
-	"CoreMedia", "CoreML", "CoreVideo", "Foundation", "ImageIO", "IOSurface",
+	"CoreMedia", "CoreML", "CoreVideo", "Foundation", "ImageIO", "IOKit", "IOSurface",
 	"JavaScriptCore", "QuartzCore", "Security", "SystemConfiguration", "UIKit",
 	"UniformTypeIdentifiers", "VideoToolbox", "Vision",
 }

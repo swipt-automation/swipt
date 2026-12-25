@@ -15,6 +15,7 @@ nonisolated final class SwipletSwiftUIModule: Module {
 
         ExpoUIView(SwipletChartView.self)
         ExpoUIView(SwipletDataGridView.self)
+        ExpoUIView(SwipletMarkdownView.self)
     }
 }
 

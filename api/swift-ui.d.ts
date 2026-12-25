@@ -318,6 +318,14 @@ export declare function DataGrid<Item>(
   props: DataGridProps<Item>,
 ): ReactElement;
 
+/** @available apiLevel 7 */
+export interface MarkdownProps extends CommonViewModifierProps {
+  readonly children: string;
+}
+
+/** @available apiLevel 7 */
+export declare function Markdown(props: MarkdownProps): ReactElement;
+
 export declare function horizontalSizeClass(
   sizeClass: "compact" | "regular",
 ): ModifierConfig;

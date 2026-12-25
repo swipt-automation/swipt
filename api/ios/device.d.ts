@@ -39,6 +39,39 @@ export interface DarwinNotification {
   readonly time: number;
 }
 
+/** Power is in watts, voltage in volts, and current in amperes. */
+export interface PowerState {
+  /** Unix milliseconds when the device took the measurements. */
+  readonly time: number;
+  /** What the device draws from the adapter. */
+  readonly input?: PowerInput;
+  /** The power that the device consumes, without what charges the battery. */
+  readonly load?: number;
+  readonly battery: Battery;
+  /** Absent while the device is unplugged. */
+  readonly adapter?: PowerAdapter;
+}
+
+export interface PowerInput {
+  readonly power: number;
+  readonly voltage: number;
+  readonly current: number;
+}
+
+export interface Battery {
+  /** From 0 to 1. */
+  readonly level: number;
+  readonly charging: boolean;
+  /** Negative while the battery discharges. */
+  readonly power: number;
+}
+
+export interface PowerAdapter {
+  readonly name?: string;
+  readonly wireless: boolean;
+  readonly maximumPower: number;
+}
+
 export interface SimulatedLocation {
   readonly latitude: number;
   readonly longitude: number;
@@ -49,6 +82,8 @@ export declare function screenshot(options?: CallOptions): Promise<RasterImage>;
 export declare const foregroundApplication: ObservableState<string>;
 export declare const locked: ObservableState<boolean>;
 export declare const displayState: ObservableState<DisplayState>;
+/** @available apiLevel 7 */
+export declare const power: ObservableState<PowerState>;
 export declare function unlock(options?: CallOptions): Promise<void>;
 
 export declare function applicationEvents(

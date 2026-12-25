@@ -6,4 +6,5 @@ const outside = () => {
 
 export const Chart = outside;
 export const DataGrid = outside;
+export const Markdown = outside;
 export const horizontalSizeClass = outside;

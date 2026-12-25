@@ -9,6 +9,7 @@ export const screenshot = outside;
 export const foregroundApplication = undefined;
 export const locked = undefined;
 export const displayState = undefined;
+export const power = undefined;
 export const unlock = outside;
 export const applicationEvents = outside;
 export const darwinNotifications = outside;

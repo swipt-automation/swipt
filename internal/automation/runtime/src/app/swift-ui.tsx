@@ -18,6 +18,10 @@ const NativeDataGrid = requireNativeView(
   "SwiptSwiftUI",
   "SwipletDataGridView",
 ) as ComponentType<Fields>;
+const NativeMarkdown = requireNativeView(
+  "SwiptSwiftUI",
+  "SwipletMarkdownView",
+) as ComponentType<Fields>;
 
 export const horizontalSizeClass = (sizeClass: "compact" | "regular") =>
   createModifier("swiptHorizontalSizeClass", { sizeClass });
@@ -360,6 +364,21 @@ export function DataGrid<Item>({
       }) => onCellPress?.(nativeEvent.key, nativeEvent.column)}
       onHeaderPress={column(onHeaderPress)}
       onHeaderLongPress={column(onHeaderLongPress)}
+    />
+  );
+}
+
+export function Markdown({
+  children,
+  modifiers,
+  ...props
+}: Fields & { children: string; modifiers?: Modifiers }) {
+  return (
+    <NativeMarkdown
+      {...props}
+      text={children}
+      modifiers={modifiers}
+      {...(modifiers ? createViewModifierEventListener(modifiers) : undefined)}
     />
   );
 }
