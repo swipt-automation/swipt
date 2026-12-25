@@ -33,26 +33,34 @@ func (c *PlistConn) Send(message map[string]any) error {
 }
 
 func (c *PlistConn) Receive() (map[string]any, error) {
-	header := make([]byte, 4)
-	_, err := io.ReadFull(c.conn, header)
+	var message map[string]any
+	err := c.ReceiveValue(&message)
 	if err != nil {
 		return nil, err
 	}
+	return message, nil
+}
+
+func (c *PlistConn) ReceiveValue(value any) error {
+	header := make([]byte, 4)
+	_, err := io.ReadFull(c.conn, header)
+	if err != nil {
+		return err
+	}
 	length := binary.BigEndian.Uint32(header)
 	if length > maxPlistLength {
-		return nil, E.New("rsd: message of ", length, " bytes is too large, at most ", maxPlistLength)
+		return E.New("rsd: message of ", length, " bytes is too large, at most ", maxPlistLength)
 	}
 	data := make([]byte, length)
 	_, err = io.ReadFull(c.conn, data)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var message map[string]any
-	_, err = plist.Unmarshal(data, &message)
+	_, err = plist.Unmarshal(data, value)
 	if err != nil {
-		return nil, E.Cause(err, "decode message")
+		return E.Cause(err, "decode message")
 	}
-	return message, nil
+	return nil
 }
 
 func (c *PlistConn) Request(ctx context.Context, message map[string]any) (result map[string]any, resultErr error) {

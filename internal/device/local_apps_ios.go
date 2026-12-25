@@ -65,6 +65,10 @@ func (b *iosLocalBackend) ListApps(context.Context) ([]apps.App, error) {
 	}), nil
 }
 
+func (b *iosLocalBackend) LocalizeApps(context.Context, []apps.App) error {
+	return nil
+}
+
 func (b *iosLocalBackend) AppIcon(_ context.Context, bundleID string) ([]byte, error) {
 	name := C.CString(bundleID)
 	defer C.free(unsafe.Pointer(name))

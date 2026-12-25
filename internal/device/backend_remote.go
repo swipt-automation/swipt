@@ -169,6 +169,21 @@ func (b *remoteBackend) ListApps(ctx context.Context) ([]apps.App, error) {
 	return apps.List(ctx, b.Device)
 }
 
+// The name in the list is the English localization of the app, whatever the
+// language of the device is (iOS 27.4).
+func (b *remoteBackend) LocalizeApps(ctx context.Context, list []apps.App) error {
+	names, err := springboard.AppNames(ctx, b.Device)
+	if err != nil {
+		return err
+	}
+	for index := range list {
+		if name, named := names[list[index].BundleID]; named {
+			list[index].Name = name
+		}
+	}
+	return nil
+}
+
 func (b *remoteBackend) AppIcon(ctx context.Context, bundleID string) ([]byte, error) {
 	return springboard.IconPNG(ctx, b.Device, bundleID)
 }

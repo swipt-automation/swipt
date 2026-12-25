@@ -18,6 +18,10 @@ func (p *Phone) Apps(ctx context.Context) ([]apps.App, error) {
 	if err != nil {
 		return nil, err
 	}
+	err = c.backend.LocalizeApps(ctx, list)
+	if err != nil {
+		return nil, err
+	}
 	common.SortBy(list, func(app apps.App) string { return strings.ToLower(app.Name) + "\x00" + app.BundleID })
 	return list, nil
 }

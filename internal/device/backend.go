@@ -78,6 +78,7 @@ type backend interface {
 	StartAudio(ctx context.Context, options display.StreamOptions) (*display.Stream, error)
 
 	ListApps(ctx context.Context) ([]apps.App, error)
+	LocalizeApps(ctx context.Context, list []apps.App) error
 	AppIcon(ctx context.Context, bundleID string) ([]byte, error)
 	LaunchApp(ctx context.Context, bundleID, payloadURL string, restart, animated bool) error
 	NewForeground(f *foreground) foregroundDriver
