@@ -373,8 +373,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: android-ccache-${{ hashFiles('bun.lock', 'android/**', 'internal/automation/runtime/patches/**', 'internal/automation/runtime/modules/**') }}
-          restore-keys: android-ccache-
+          key: ccache-android-${{ hashFiles('bun.lock', 'android/**', 'internal/automation/runtime/patches/**', 'internal/automation/runtime/modules/**') }}
+          restore-keys: ccache-android-
       - name: Restore library
         uses: actions/cache/restore@v4
         with:
@@ -396,6 +396,7 @@ jobs:
         run: make archive_android
         env:
           CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_COMPILERCHECK: content
           CCACHE_NOHASHDIR: "true"
           CCACHE_PCH_EXTSUM: "true"
           CCACHE_SLOPPINESS: pch_defines,time_macros
@@ -735,8 +736,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
-          key: android-ccache-${{ hashFiles('bun.lock', 'android/**', 'internal/automation/runtime/patches/**', 'internal/automation/runtime/modules/**') }}
-          restore-keys: android-ccache-
+          key: ccache-android-${{ hashFiles('bun.lock', 'android/**', 'internal/automation/runtime/patches/**', 'internal/automation/runtime/modules/**') }}
+          restore-keys: ccache-android-
       - name: Restore runtime bundle
         id: runtime_bundle
         uses: actions/cache/restore@v4
@@ -752,6 +753,7 @@ jobs:
         run: make archive_android
         env:
           CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_COMPILERCHECK: content
           CCACHE_NOHASHDIR: "true"
           CCACHE_PCH_EXTSUM: "true"
           CCACHE_SLOPPINESS: pch_defines,time_macros
