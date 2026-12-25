@@ -1,6 +1,7 @@
 //go:build cgo
 
 #include "jsc_thread.h"
+#include "_cgo_export.h"
 
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -90,12 +91,6 @@ extern void jsc_loop_stop(void *loop);
 extern void jsc_loop_free(void *loop);
 #endif
 
-void jsc_api_functions(void **lock, void **unlock, void **report_cost) {
-	*lock = (void *)jsc_api_lock;
-	*unlock = (void *)jsc_api_unlock;
-	*report_cost = jsc_private(JSReportExtraMemoryCost);
-}
-
 #ifdef _WIN32
 typedef HANDLE jsc_thread;
 typedef SRWLOCK jsc_mutex;
@@ -155,12 +150,24 @@ static void jsc_call_once(jsc_once *once, void (*function)(void)) {
 }
 #endif
 
+typedef struct {
+	jsc_go_function function;
+	void *argument;
+	bool done;
+} jsc_go_call;
+
+typedef struct {
+	jsc_go_release release;
+	uintptr_t handle;
+} jsc_released;
+
 struct jsc_runtime {
 	jsc_thread thread;
 	jsc_mutex mutex;
 	jsc_cond cond;
 	jsc_command *pending;
 	jsc_host_request *host;
+	jsc_go_call *call;
 	bool quit;
 	void *loop;
 	bool idle;
@@ -172,7 +179,7 @@ struct jsc_runtime {
 	uint64_t run;
 	_Atomic uint64_t cancelled;
 	bool terminated;
-	uintptr_t *released;
+	jsc_released *released;
 	size_t released_count, released_capacity;
 };
 
@@ -330,15 +337,37 @@ static JSValueRef jsc_call_host(JSContextRef ctx, JSObjectRef function, JSObject
 	return result;
 }
 
-static void jsc_finalize_host(JSObjectRef function) {
+static void jsc_call_go(jsc_go_function function, void *argument) {
+	jsc_runtime *rt = jsc_current;
+	jsc_go_call call = {.function = function, .argument = argument};
+	jsc_mutex_lock(&rt->mutex);
+	rt->call = &call;
+	jsc_wake(&rt->cond);
+	jsc_service(rt, &call.done);
+	jsc_mutex_unlock(&rt->mutex);
+}
+
+static void jsc_release_go(jsc_go_release release, uintptr_t handle) {
 	jsc_runtime *rt = jsc_current;
 	jsc_mutex_lock(&rt->mutex);
 	if (rt->released_count == rt->released_capacity) {
 		rt->released_capacity = rt->released_capacity == 0 ? 16 : rt->released_capacity * 2;
-		rt->released = realloc(rt->released, sizeof(uintptr_t) * rt->released_capacity);
+		rt->released = realloc(rt->released, sizeof(jsc_released) * rt->released_capacity);
 	}
-	rt->released[rt->released_count++] = (uintptr_t)JSObjectGetPrivate(function);
+	rt->released[rt->released_count++] = (jsc_released){.release = release, .handle = handle};
 	jsc_mutex_unlock(&rt->mutex);
+}
+
+void jsc_api_functions(void **lock, void **unlock, void **report_cost, void **call, void **release) {
+	*lock = (void *)jsc_api_lock;
+	*unlock = (void *)jsc_api_unlock;
+	*report_cost = jsc_private(JSReportExtraMemoryCost);
+	*call = (void *)jsc_call_go;
+	*release = (void *)jsc_release_go;
+}
+
+static void jsc_finalize_host(JSObjectRef function) {
+	jsc_release_go(jscDeleteHandle, (uintptr_t)JSObjectGetPrivate(function));
 }
 
 #ifdef _WIN32
@@ -675,8 +704,32 @@ void jsc_post(jsc_runtime *rt, jsc_command *cmd) {
 
 jsc_host_request *jsc_wait(jsc_runtime *rt, jsc_command *cmd) {
 	jsc_mutex_lock(&rt->mutex);
-	while (rt->host == NULL && !cmd->done) {
-		jsc_sleep(&rt->cond, &rt->mutex);
+	while (true) {
+		if (rt->released_count > 0) {
+			jsc_released *released = rt->released;
+			size_t count = rt->released_count;
+			rt->released = NULL;
+			rt->released_count = 0;
+			rt->released_capacity = 0;
+			jsc_mutex_unlock(&rt->mutex);
+			for (size_t index = 0; index < count; index++) {
+				released[index].release(released[index].handle);
+			}
+			free(released);
+			jsc_mutex_lock(&rt->mutex);
+		} else if (rt->call != NULL) {
+			jsc_go_call *call = rt->call;
+			rt->call = NULL;
+			jsc_mutex_unlock(&rt->mutex);
+			call->function(call->argument);
+			jsc_mutex_lock(&rt->mutex);
+			call->done = true;
+			jsc_wake(&rt->cond);
+		} else if (rt->host != NULL || cmd->done) {
+			break;
+		} else {
+			jsc_sleep(&rt->cond, &rt->mutex);
+		}
 	}
 	jsc_host_request *request = rt->host;
 	rt->host = NULL;
@@ -693,15 +746,4 @@ void jsc_answer(jsc_runtime *rt, jsc_host_request *request) {
 	request->done = true;
 	jsc_wake(&rt->cond);
 	jsc_mutex_unlock(&rt->mutex);
-}
-
-uintptr_t *jsc_take_released(jsc_runtime *rt, size_t *count) {
-	jsc_mutex_lock(&rt->mutex);
-	uintptr_t *released = rt->released;
-	*count = rt->released_count;
-	rt->released = NULL;
-	rt->released_count = 0;
-	rt->released_capacity = 0;
-	jsc_mutex_unlock(&rt->mutex);
-	return released;
 }

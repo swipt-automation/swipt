@@ -48,11 +48,10 @@ func imageOf(handle C.uintptr_t) *imageNode {
 	return cgo.Handle(handle).Value().(*imageNode)
 }
 
-//export swiptGraphicsImage
-func swiptGraphicsImage(handle C.uintptr_t) C.swipt_graphics_image {
-	shown := imageOf(handle)
+func shownImage(shown *imageNode) C.swipt_graphics_image {
 	frame := shown.frame()
 	return C.swipt_graphics_image{
+		handle:       C.uintptr_t(cgo.NewHandle(shown)),
 		x:            C.double(rounded(frame.x)),
 		y:            C.double(rounded(frame.y)),
 		width:        C.double(rounded(frame.width)),
@@ -67,45 +66,42 @@ func swiptGraphicsImage(handle C.uintptr_t) C.swipt_graphics_image {
 }
 
 //export swiptGraphicsShow
-func swiptGraphicsShow(handle C.uintptr_t, length *C.size_t, out *C.swipt_graphics_failure) unsafe.Pointer {
-	data, err := encodeImage(context.Background(), imageOf(handle), "png", nil)
+func swiptGraphicsShow(argument unsafe.Pointer) {
+	request := (*C.swipt_graphics_show_call)(argument)
+	data, err := encodeImage(context.Background(), imageOf(request.image), "png", nil)
 	if err != nil {
-		setFailure(out, err)
-		return nil
+		setFailure(&request.failure, err)
+		return
 	}
-	return copyOut(data, length)
+	request.bytes = copyOut(data, &request.length)
 }
 
 //export swiptGraphicsBytes
-func swiptGraphicsBytes(handle C.uintptr_t, identifier C.int64_t, length *C.size_t) unsafe.Pointer {
-	data, isBytes := engineOf(handle).take(int64(identifier)).([]byte)
-	if !isBytes {
-		return nil
+func swiptGraphicsBytes(argument unsafe.Pointer) {
+	request := (*C.swipt_graphics_bytes_call)(argument)
+	data, isBytes := engineOf(request.engine).take(int64(request.identifier)).([]byte)
+	if isBytes {
+		request.bytes = copyOut(data, &request.length)
 	}
-	return copyOut(data, length)
-}
-
-//export swiptGraphicsRecordingInfo
-func swiptGraphicsRecordingInfo(handle C.uintptr_t) *C.char {
-	return C.CString(cgo.Handle(handle).Value().(*screenRecording).manifest.info())
 }
 
 //export swiptGraphicsTextBox
-func swiptGraphicsTextBox(handle C.uintptr_t, values *C.double, out *C.swipt_graphics_failure) *C.char {
-	text := cgo.Handle(handle).Value().(*recognizedText)
-	arguments := unsafe.Slice(values, 4)
-	corners, found, err := text.native.box(int(arguments[0]), int(arguments[1]), int(arguments[2]), int(arguments[3]))
+func swiptGraphicsTextBox(argument unsafe.Pointer) {
+	request := (*C.swipt_graphics_box_call)(argument)
+	text := cgo.Handle(request.text).Value().(*recognizedText)
+	corners, found, err := text.native.box(int(request.values[0]), int(request.values[1]), int(request.values[2]), int(request.values[3]))
 	if err != nil {
-		setFailure(out, err)
-		return nil
+		setFailure(&request.failure, err)
+		return
 	}
 	if !found {
-		return C.CString("null")
+		request.box = C.CString("null")
+		return
 	}
 	encoded, err := json.Marshal(text.placement.shape(corners))
 	if err != nil {
-		setFailure(out, err)
-		return nil
+		setFailure(&request.failure, err)
+		return
 	}
-	return C.CString(string(encoded))
+	request.box = C.CString(string(encoded))
 }

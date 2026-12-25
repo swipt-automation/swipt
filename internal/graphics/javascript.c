@@ -12,10 +12,14 @@
 typedef void *(*swipt_lock_function)(JSContextRef context);
 typedef void (*swipt_unlock_function)(void *lock);
 typedef void (*swipt_report_cost_function)(JSContextRef context, size_t bytes);
+typedef void (*swipt_call_function)(void (*function)(void *argument), void *argument);
+typedef void (*swipt_release_function)(void (*release)(uintptr_t handle), uintptr_t handle);
 
 static swipt_lock_function swipt_lock;
 static swipt_unlock_function swipt_unlock;
 static swipt_report_cost_function swipt_report_cost;
+static swipt_call_function swipt_call_go;
+static swipt_release_function swipt_release_go;
 static JSClassRef swipt_native_class;
 static JSClassRef swipt_image_class;
 static JSClassRef swipt_recording_class;
@@ -84,9 +88,8 @@ static uintptr_t swipt_handle_of(JSContextRef context, JSValueRef value) {
     return 0;
 }
 
-static JSObjectRef swipt_image_value(JSContextRef context, uintptr_t handle) {
-    JSObjectRef image = JSObjectMake(context, swipt_image_class, (void *)handle);
-    swipt_graphics_image shown = swiptGraphicsImage(handle);
+static JSObjectRef swipt_image_value(JSContextRef context, swipt_graphics_image shown) {
+    JSObjectRef image = JSObjectMake(context, swipt_image_class, (void *)shown.handle);
     JSValueRef frame[4] = {JSValueMakeNumber(context, shown.x), JSValueMakeNumber(context, shown.y), JSValueMakeNumber(context, shown.width), JSValueMakeNumber(context, shown.height)};
     swipt_set(context, image, "width", JSValueMakeNumber(context, shown.width));
     swipt_set(context, image, "height", JSValueMakeNumber(context, shown.height));
@@ -116,8 +119,6 @@ static JSValueRef swipt_prepare(JSContextRef context, JSObjectRef function, JSOb
     char *text = NULL;
     swipt_graphics_object *objects = NULL;
     size_t total = 0;
-    swipt_graphics_failure failure = {0};
-    int64_t identifier = 0;
     uintptr_t engine = swipt_engine_of(context, self);
     if (engine == 0 || count < 3 || !JSValueIsObject(context, arguments[2])) {
         swipt_throw(context, "TypeError", "graphics: prepare needs a method, its arguments and its objects", exception);
@@ -159,12 +160,9 @@ static JSValueRef swipt_prepare(JSContextRef context, JSObjectRef function, JSOb
         objects[index].bytes = size > 0 ? buffer + JSObjectGetTypedArrayByteOffset(context, array, NULL) : NULL;
         objects[index].length = size;
     }
-    identifier = swiptGraphicsPrepare(engine, method, text, objects, total, &failure);
-    if (failure.name != NULL) {
-        swipt_failed(context, &failure, exception);
-    } else {
-        result = JSValueMakeNumber(context, (double)identifier);
-    }
+    swipt_graphics_prepare_call call = {.engine = engine, .method = method, .arguments = text, .objects = objects, .count = total};
+    swipt_call_go(swiptGraphicsPrepare, &call);
+    result = call.failure.name != NULL ? swipt_failed(context, &call.failure, exception) : JSValueMakeNumber(context, (double)call.identifier);
 done:
     free(method);
     free(text);
@@ -178,27 +176,27 @@ static JSValueRef swipt_take(JSContextRef context, JSObjectRef function, JSObjec
     JSValueRef result = JSValueMakeNull(context);
     uintptr_t engine = swipt_engine_of(context, self);
     double identifier = count > 0 ? JSValueToNumber(context, arguments[0], NULL) : NAN;
-    swipt_graphics_taken taken = {0};
+    swipt_graphics_take_call call = {.engine = engine};
     if (engine != 0 && isfinite(identifier)) {
-        taken = swiptGraphicsTake(engine, (int64_t)identifier);
+        call.identifier = (int64_t)identifier;
+        swipt_call_go(swiptGraphicsTake, &call);
     }
-    switch (taken.kind) {
+    switch (call.kind) {
     case SWIPT_GRAPHICS_IMAGE:
-        result = swipt_image_value(context, taken.handle);
+        result = swipt_image_value(context, call.image);
         break;
     case SWIPT_GRAPHICS_RECORDING: {
-        JSObjectRef recording = JSObjectMake(context, swipt_recording_class, (void *)taken.handle);
-        char *info = swiptGraphicsRecordingInfo(taken.handle);
-        swipt_set(context, recording, "info", swipt_string_value(context, info));
-        free(info);
+        JSObjectRef recording = JSObjectMake(context, swipt_recording_class, (void *)call.handle);
+        swipt_set(context, recording, "info", swipt_string_value(context, call.info));
+        free(call.info);
         result = recording;
         break;
     }
     case SWIPT_GRAPHICS_TEXT:
-        result = JSObjectMake(context, swipt_text_class, (void *)taken.handle);
+        result = JSObjectMake(context, swipt_text_class, (void *)call.handle);
         break;
     case SWIPT_GRAPHICS_HANDLE:
-        result = JSObjectMake(context, swipt_resource_class, (void *)taken.handle);
+        result = JSObjectMake(context, swipt_resource_class, (void *)call.handle);
         break;
     }
     swipt_unlock(lock);
@@ -210,10 +208,13 @@ static JSValueRef swipt_bytes(JSContextRef context, JSObjectRef function, JSObje
     JSValueRef result = JSValueMakeNull(context);
     uintptr_t engine = swipt_engine_of(context, self);
     double identifier = count > 0 ? JSValueToNumber(context, arguments[0], NULL) : NAN;
-    size_t length = 0;
-    void *bytes = engine == 0 || !isfinite(identifier) ? NULL : swiptGraphicsBytes(engine, (int64_t)identifier, &length);
-    if (bytes != NULL) {
-        result = swipt_bytes_value(context, bytes, length, exception);
+    swipt_graphics_bytes_call call = {.engine = engine};
+    if (engine != 0 && isfinite(identifier)) {
+        call.identifier = (int64_t)identifier;
+        swipt_call_go(swiptGraphicsBytes, &call);
+    }
+    if (call.bytes != NULL) {
+        result = swipt_bytes_value(context, call.bytes, call.length, exception);
     }
     swipt_unlock(lock);
     return result;
@@ -231,10 +232,9 @@ static JSValueRef swipt_show_bytes(JSContextRef context, JSObjectRef function, J
     void *lock = swipt_lock(context);
     JSValueRef result = JSValueMakeUndefined(context);
     if (swipt_require(context, self, swipt_image_class, "graphics: showBytes needs an Image", exception)) {
-        size_t length = 0;
-        swipt_graphics_failure failure = {0};
-        void *bytes = swiptGraphicsShow((uintptr_t)JSObjectGetPrivate(self), &length, &failure);
-        result = bytes == NULL ? swipt_failed(context, &failure, exception) : swipt_bytes_value(context, bytes, length, exception);
+        swipt_graphics_show_call call = {.image = (uintptr_t)JSObjectGetPrivate(self)};
+        swipt_call_go(swiptGraphicsShow, &call);
+        result = call.bytes == NULL ? swipt_failed(context, &call.failure, exception) : swipt_bytes_value(context, call.bytes, call.length, exception);
     }
     swipt_unlock(lock);
     return result;
@@ -244,13 +244,12 @@ static JSValueRef swipt_derive(JSContextRef context, JSObjectRef self, int32_t o
     void *lock = swipt_lock(context);
     JSValueRef result = JSValueMakeUndefined(context);
     if (swipt_require(context, self, swipt_image_class, "graphics: the operation needs an Image", exception)) {
-        double values[6] = {0};
+        swipt_graphics_derive_call call = {.image = (uintptr_t)JSObjectGetPrivate(self), .operation = operation};
         for (size_t index = 0; index < count && index < 6; index++) {
-            values[index] = JSValueToNumber(context, arguments[index], NULL);
+            call.values[index] = JSValueToNumber(context, arguments[index], NULL);
         }
-        swipt_graphics_failure failure = {0};
-        uintptr_t derived = swiptGraphicsDerive((uintptr_t)JSObjectGetPrivate(self), operation, values, count < 6 ? count : 6, &failure);
-        result = derived == 0 ? swipt_failed(context, &failure, exception) : swipt_image_value(context, derived);
+        swipt_call_go(swiptGraphicsDerive, &call);
+        result = call.derived.handle == 0 ? swipt_failed(context, &call.failure, exception) : swipt_image_value(context, call.derived);
     }
     swipt_unlock(lock);
     return result;
@@ -277,9 +276,9 @@ static JSValueRef swipt_frame(JSContextRef context, JSObjectRef function, JSObje
     JSValueRef result = JSValueMakeUndefined(context);
     if (swipt_require(context, self, swipt_recording_class, "graphics: frame needs a ScreenRecording", exception)) {
         double time = count > 0 ? JSValueToNumber(context, arguments[0], NULL) : 0;
-        swipt_graphics_failure failure = {0};
-        uintptr_t frame = swiptGraphicsRecordingFrame((uintptr_t)JSObjectGetPrivate(self), isfinite(time) ? time : 0, &failure);
-        result = frame == 0 ? swipt_failed(context, &failure, exception) : swipt_image_value(context, frame);
+        swipt_graphics_frame_call call = {.recording = (uintptr_t)JSObjectGetPrivate(self), .time = isfinite(time) ? time : 0};
+        swipt_call_go(swiptGraphicsRecordingFrame, &call);
+        result = call.frame.handle == 0 ? swipt_failed(context, &call.failure, exception) : swipt_image_value(context, call.frame);
     }
     swipt_unlock(lock);
     return result;
@@ -289,19 +288,18 @@ static JSValueRef swipt_bounding_box(JSContextRef context, JSObjectRef function,
     void *lock = swipt_lock(context);
     JSValueRef result = JSValueMakeUndefined(context);
     if (swipt_require(context, self, swipt_text_class, "graphics: boundingBox needs recognized text", exception)) {
-        double values[4] = {0};
+        swipt_graphics_box_call call = {.text = (uintptr_t)JSObjectGetPrivate(self)};
         for (size_t index = 0; index < count && index < 4; index++) {
-            values[index] = JSValueToNumber(context, arguments[index], NULL);
+            call.values[index] = JSValueToNumber(context, arguments[index], NULL);
         }
-        swipt_graphics_failure failure = {0};
-        char *box = swiptGraphicsTextBox((uintptr_t)JSObjectGetPrivate(self), values, &failure);
-        if (failure.name != NULL) {
-            result = swipt_failed(context, &failure, exception);
+        swipt_call_go(swiptGraphicsTextBox, &call);
+        if (call.failure.name != NULL) {
+            result = swipt_failed(context, &call.failure, exception);
         } else {
-            JSStringRef json = JSStringCreateWithUTF8CString(box);
+            JSStringRef json = JSStringCreateWithUTF8CString(call.box);
             result = JSValueMakeFromJSONString(context, json);
             JSStringRelease(json);
-            free(box);
+            free(call.box);
         }
     }
     swipt_unlock(lock);
@@ -311,14 +309,14 @@ static JSValueRef swipt_bounding_box(JSContextRef context, JSObjectRef function,
 static void swipt_finalize(JSObjectRef object) {
     uintptr_t handle = (uintptr_t)JSObjectGetPrivate(object);
     if (handle != 0) {
-        swiptGraphicsRelease(handle);
+        swipt_release_go(swiptGraphicsRelease, handle);
     }
 }
 
 static void swipt_finalize_native(JSObjectRef object) {
     uintptr_t engine = (uintptr_t)JSObjectGetPrivate(object);
     if (engine != 0) {
-        swiptGraphicsDeleteHandle(engine);
+        swipt_release_go(swiptGraphicsDeleteHandle, engine);
     }
 }
 
@@ -332,10 +330,12 @@ static JSClassRef swipt_class(const char *name, const JSStaticFunction *function
 
 #define SWIPT_FUNCTION(name, function) {name, function, kJSPropertyAttributeReadOnly | kJSPropertyAttributeDontDelete | kJSPropertyAttributeDontEnum}
 
-void swipt_graphics_setup(void *lock, void *unlock, void *report_cost) {
+void swipt_graphics_setup(void *lock, void *unlock, void *report_cost, void *call, void *release) {
     swipt_lock = (swipt_lock_function)lock;
     swipt_unlock = (swipt_unlock_function)unlock;
     swipt_report_cost = (swipt_report_cost_function)report_cost;
+    swipt_call_go = (swipt_call_function)call;
+    swipt_release_go = (swipt_release_function)release;
     static const JSStaticFunction native[] = {
         SWIPT_FUNCTION("prepare", swipt_prepare),
         SWIPT_FUNCTION("take", swipt_take),

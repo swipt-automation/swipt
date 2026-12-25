@@ -123,12 +123,11 @@ func (c *Context) submit(cmd *C.jsc_command) {
 	for request := C.jsc_wait(c.runtime, cmd); request != nil; request = C.jsc_wait(c.runtime, cmd) {
 		c.serve(request)
 	}
-	var count C.size_t
-	released := C.jsc_take_released(c.runtime, &count)
-	for _, handle := range unsafe.Slice(released, int(count)) {
-		cgo.Handle(handle).Delete()
-	}
-	C.free(unsafe.Pointer(released))
+}
+
+//export jscDeleteHandle
+func jscDeleteHandle(handle C.uintptr_t) {
+	cgo.Handle(handle).Delete()
 }
 
 func (c *Context) serve(request *C.jsc_host_request) {

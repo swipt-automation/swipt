@@ -7,6 +7,8 @@ package graphics
 */
 import "C"
 
+import "unsafe"
+
 var operationNames = map[C.int32_t]string{
 	C.SWIPT_GRAPHICS_CROP:      "crop",
 	C.SWIPT_GRAPHICS_RESIZE:    "resize",
@@ -20,13 +22,12 @@ var operationNames = map[C.int32_t]string{
 }
 
 //export swiptGraphicsDerive
-func swiptGraphicsDerive(handle C.uintptr_t, operation C.int32_t, values *C.double, count C.size_t, out *C.swipt_graphics_failure) C.uintptr_t {
-	setFailure(out, unsupported(operationNames[operation]))
-	return 0
+func swiptGraphicsDerive(argument unsafe.Pointer) {
+	request := (*C.swipt_graphics_derive_call)(argument)
+	setFailure(&request.failure, unsupported(operationNames[request.operation]))
 }
 
 //export swiptGraphicsRecordingFrame
-func swiptGraphicsRecordingFrame(handle C.uintptr_t, at C.double, out *C.swipt_graphics_failure) C.uintptr_t {
-	setFailure(out, unsupported("frame"))
-	return 0
+func swiptGraphicsRecordingFrame(argument unsafe.Pointer) {
+	setFailure(&(*C.swipt_graphics_frame_call)(argument).failure, unsupported("frame"))
 }

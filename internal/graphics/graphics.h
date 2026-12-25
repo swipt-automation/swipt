@@ -39,11 +39,7 @@ typedef struct {
 } swipt_graphics_failure;
 
 typedef struct {
-    int32_t kind;
     uintptr_t handle;
-} swipt_graphics_taken;
-
-typedef struct {
     double x;
     double y;
     double width;
@@ -56,7 +52,62 @@ typedef struct {
     size_t cost;
 } swipt_graphics_image;
 
-void swipt_graphics_setup(void *lock, void *unlock, void *report_cost);
+typedef struct {
+    uintptr_t engine;
+    const char *method;
+    const char *arguments;
+    const swipt_graphics_object *objects;
+    size_t count;
+    int64_t identifier;
+    swipt_graphics_failure failure;
+} swipt_graphics_prepare_call;
+
+typedef struct {
+    uintptr_t engine;
+    int64_t identifier;
+    int32_t kind;
+    uintptr_t handle;
+    swipt_graphics_image image;
+    char *info;
+} swipt_graphics_take_call;
+
+typedef struct {
+    uintptr_t engine;
+    int64_t identifier;
+    void *bytes;
+    size_t length;
+} swipt_graphics_bytes_call;
+
+typedef struct {
+    uintptr_t image;
+    void *bytes;
+    size_t length;
+    swipt_graphics_failure failure;
+} swipt_graphics_show_call;
+
+typedef struct {
+    uintptr_t image;
+    int32_t operation;
+    double values[6];
+    swipt_graphics_image derived;
+    swipt_graphics_failure failure;
+} swipt_graphics_derive_call;
+
+typedef struct {
+    uintptr_t recording;
+    double time;
+    swipt_graphics_image frame;
+    swipt_graphics_failure failure;
+} swipt_graphics_frame_call;
+
+typedef struct {
+    uintptr_t text;
+    double values[4];
+    char *box;
+    swipt_graphics_failure failure;
+} swipt_graphics_box_call;
+
+void swipt_graphics_setup(void *lock, void *unlock, void *report_cost, void *call, void *release);
 void swipt_graphics_install(void *context, int32_t command, void *value, uint64_t engine);
 
 #endif

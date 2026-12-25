@@ -306,11 +306,12 @@ func setFailure(out *C.swipt_graphics_failure, err error) {
 }
 
 //export swiptGraphicsPrepare
-func swiptGraphicsPrepare(handle C.uintptr_t, method *C.char, arguments *C.char, objects *C.swipt_graphics_object, count C.size_t, out *C.swipt_graphics_failure) C.int64_t {
-	e := engineOf(handle)
-	c := &call{method: C.GoString(method), arguments: json.RawMessage(C.GoString(arguments))}
+func swiptGraphicsPrepare(argument unsafe.Pointer) {
+	request := (*C.swipt_graphics_prepare_call)(argument)
+	e := engineOf(request.engine)
+	c := &call{method: C.GoString(request.method), arguments: json.RawMessage(C.GoString(request.arguments))}
 	var err error
-	for index, object := range unsafe.Slice(objects, int(count)) {
+	for index, object := range unsafe.Slice(request.objects, int(request.count)) {
 		value, owned, known := objectOf(object)
 		if owned != nil {
 			c.owned = append(c.owned, owned)
@@ -335,10 +336,10 @@ func swiptGraphicsPrepare(handle C.uintptr_t, method *C.char, arguments *C.char,
 	e.access.Unlock()
 	if err != nil {
 		c.release()
-		setFailure(out, err)
-		return 0
+		setFailure(&request.failure, err)
+		return
 	}
-	return C.int64_t(identifier)
+	request.identifier = C.int64_t(identifier)
 }
 
 func objectOf(object C.swipt_graphics_object) (any, reference, bool) {
@@ -356,23 +357,26 @@ func objectOf(object C.swipt_graphics_object) (any, reference, bool) {
 }
 
 //export swiptGraphicsTake
-func swiptGraphicsTake(handle C.uintptr_t, identifier C.int64_t) C.swipt_graphics_taken {
-	object := engineOf(handle).take(int64(identifier))
-	var kind C.int32_t
-	switch object.(type) {
+func swiptGraphicsTake(argument unsafe.Pointer) {
+	request := (*C.swipt_graphics_take_call)(argument)
+	object := engineOf(request.engine).take(int64(request.identifier))
+	switch taken := object.(type) {
 	case *imageNode:
-		kind = C.SWIPT_GRAPHICS_IMAGE
+		request.kind = C.SWIPT_GRAPHICS_IMAGE
+		request.image = shownImage(taken)
+		return
 	case *screenRecording:
-		kind = C.SWIPT_GRAPHICS_RECORDING
+		request.kind = C.SWIPT_GRAPHICS_RECORDING
+		request.info = C.CString(taken.manifest.info())
 	case *recognizedText:
-		kind = C.SWIPT_GRAPHICS_TEXT
+		request.kind = C.SWIPT_GRAPHICS_TEXT
 	case *screenStream, *recordingSession:
-		kind = C.SWIPT_GRAPHICS_HANDLE
+		request.kind = C.SWIPT_GRAPHICS_HANDLE
 	default:
 		release(object)
-		return C.swipt_graphics_taken{}
+		return
 	}
-	return C.swipt_graphics_taken{kind: kind, handle: C.uintptr_t(cgo.NewHandle(object))}
+	request.handle = C.uintptr_t(cgo.NewHandle(object))
 }
 
 //export swiptGraphicsRelease

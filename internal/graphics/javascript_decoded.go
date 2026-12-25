@@ -17,48 +17,43 @@ func clampedChannel(value C.double) byte {
 }
 
 //export swiptGraphicsDerive
-func swiptGraphicsDerive(handle C.uintptr_t, operation C.int32_t, values *C.double, count C.size_t, out *C.swipt_graphics_failure) C.uintptr_t {
-	source := imageOf(handle)
-	arguments := unsafe.Slice(values, int(count))
-	argument := func(index int) C.double {
-		if index < len(arguments) {
-			return arguments[index]
-		}
-		return 0
-	}
+func swiptGraphicsDerive(argument unsafe.Pointer) {
+	request := (*C.swipt_graphics_derive_call)(argument)
+	source, values := imageOf(request.image), request.values
 	var derived *imageNode
-	switch operation {
+	switch request.operation {
 	case C.SWIPT_GRAPHICS_CROP:
-		cropped, err := source.crop(rect{float64(argument(0)), float64(argument(1)), float64(argument(2)), float64(argument(3))})
+		cropped, err := source.crop(rect{float64(values[0]), float64(values[1]), float64(values[2]), float64(values[3])})
 		if err != nil {
-			setFailure(out, err)
-			return 0
+			setFailure(&request.failure, err)
+			return
 		}
 		derived = cropped
 	case C.SWIPT_GRAPHICS_RESIZE:
-		derived = source.resize(max(int(argument(0)), 1), max(int(argument(1)), 1))
+		derived = source.resize(max(int(values[0]), 1), max(int(values[1]), 1))
 	case C.SWIPT_GRAPHICS_ROTATE:
-		derived = source.rotate(float64(argument(0)))
+		derived = source.rotate(float64(values[0]))
 	case C.SWIPT_GRAPHICS_GRAYSCALE:
 		derived = source.grayscale()
 	case C.SWIPT_GRAPHICS_THRESHOLD:
-		derived = source.threshold(int(argument(0)))
+		derived = source.threshold(int(values[0]))
 	case C.SWIPT_GRAPHICS_MASK:
 		derived = source.mask(
-			[3]byte{clampedChannel(argument(0)), clampedChannel(argument(1)), clampedChannel(argument(2))},
-			[3]byte{clampedChannel(argument(3)), clampedChannel(argument(4)), clampedChannel(argument(5))})
+			[3]byte{clampedChannel(values[0]), clampedChannel(values[1]), clampedChannel(values[2])},
+			[3]byte{clampedChannel(values[3]), clampedChannel(values[4]), clampedChannel(values[5])})
 	case C.SWIPT_GRAPHICS_INVERT:
 		derived = source.invert()
 	case C.SWIPT_GRAPHICS_DILATE, C.SWIPT_GRAPHICS_ERODE:
-		derived = source.morph(max(int(argument(0)), 1), operation == C.SWIPT_GRAPHICS_DILATE)
+		derived = source.morph(max(int(values[0]), 1), request.operation == C.SWIPT_GRAPHICS_DILATE)
 	default:
-		setFailure(out, failure(nameType, "graphics: there is no image operation ", int(operation)))
-		return 0
+		setFailure(&request.failure, failure(nameType, "graphics: there is no image operation ", int(request.operation)))
+		return
 	}
-	return C.uintptr_t(cgo.NewHandle(derived))
+	request.derived = shownImage(derived)
 }
 
 //export swiptGraphicsRecordingFrame
-func swiptGraphicsRecordingFrame(handle C.uintptr_t, at C.double, out *C.swipt_graphics_failure) C.uintptr_t {
-	return C.uintptr_t(cgo.NewHandle(cgo.Handle(handle).Value().(*screenRecording).frame(float64(at))))
+func swiptGraphicsRecordingFrame(argument unsafe.Pointer) {
+	request := (*C.swipt_graphics_frame_call)(argument)
+	request.frame = shownImage(cgo.Handle(request.recording).Value().(*screenRecording).frame(float64(request.time)))
 }
