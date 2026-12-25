@@ -40,6 +40,7 @@ type darwinNotifications struct {
 	displayFollowed uint64
 	blanked         bool
 	undimming       bool
+	undimmedAt      uint64
 }
 
 type notificationRelay struct {
@@ -180,7 +181,9 @@ func (d *darwinNotifications) relay(active *notificationRelay) error {
 		// com.apple.springboard.hasBlankedScreen came after
 		// com.apple.iokit.hid.displayStatus. When it came back on, EventUndimmed
 		// came first, then displayStatus and then hasBlankedScreen, and until then
-		// SpringBoard took key presses as requests to wake (iOS 27.3 24C5037i).
+		// SpringBoard took key presses as requests to wake (iOS 27.3 24C5037i). An
+		// iPad posted hasBlankedScreen before displayStatus as it came back on
+		// (iPadOS 27.2.1 24B156).
 		switch name {
 		case displayStatus:
 			d.displayPosted++
@@ -188,7 +191,7 @@ func (d *darwinNotifications) relay(active *notificationRelay) error {
 		case screenDimmed:
 			d.blanked, d.undimming = true, false
 		case screenUndimmed:
-			d.undimming = true
+			d.undimming, d.undimmedAt = true, d.displayPosted
 			// Folding or unfolding an iPhone Duo posted EventUndimmed when the
 			// transition began and again once the other display was lit, and no
 			// displayStatus (iOS 27.2 24B91020).
@@ -197,6 +200,9 @@ func (d *darwinNotifications) relay(active *notificationRelay) error {
 			d.displayFollowed = d.displayPosted
 			if d.undimming {
 				d.blanked, d.undimming = false, false
+				if d.displayPosted == d.undimmedAt {
+					d.displayFollowed++
+				}
 			}
 			d.conn.connection.checkDisplay()
 		}
@@ -210,7 +216,7 @@ func (d *darwinNotifications) relay(active *notificationRelay) error {
 func (d *darwinNotifications) displayChanges() (posted uint64, unblanked bool) {
 	d.access.Lock()
 	defer d.access.Unlock()
-	return d.displayPosted, d.displayFollowed == d.displayPosted && !d.blanked
+	return d.displayPosted, d.displayFollowed >= d.displayPosted && !d.blanked
 }
 
 func (d *darwinNotifications) close() {
