@@ -97,7 +97,7 @@ func (l *foregroundLease) enter(ctx context.Context, call *operation, dialog Dia
 
 func (l *foregroundLease) bringForward(ctx context.Context, call *operation, dialog Dialog) error {
 	phone := call.phone()
-	front, err := phone.Frontmost(ctx)
+	front, err := phone.Frontmost().Get(ctx)
 	if err != nil {
 		return E.Cause(err, "find the app in front")
 	}
@@ -166,7 +166,7 @@ func (l *foregroundLease) giveWay() {
 	defer l.finish()
 	ctx, cancel := context.WithTimeout(l.host.ctx, returnTimeout)
 	defer cancel()
-	front, err := l.phone.Frontmost(ctx)
+	front, err := l.phone.Frontmost().Get(ctx)
 	if err != nil || front != l.app {
 		return
 	}

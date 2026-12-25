@@ -6,7 +6,6 @@ import (
 	"context"
 	"math"
 	"syscall"
-	"time"
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
@@ -14,10 +13,7 @@ import (
 	"github.com/swipt-automation/swipt/internal/device"
 )
 
-const (
-	defaultUsageInterval = time.Second
-	lastSignal           = 31
-)
+const lastSignal = 31
 
 type resourceUsage struct {
 	Time           int64     `json:"time"`
@@ -36,15 +32,9 @@ func watchResourceUsage(ctx context.Context, call *operation, publish func(any),
 	if err := call.decode(0, &options); err != nil {
 		return err
 	}
-	interval, err := duration("intervalMs", options.IntervalMs)
+	interval, err := sampleInterval(options.IntervalMs)
 	if err != nil {
 		return err
-	}
-	if options.IntervalMs == nil {
-		interval = defaultUsageInterval
-	}
-	if interval < time.Millisecond {
-		return E.Cause1(ErrInvalid, E.New("intervalMs must be at least 1"))
 	}
 	phone := call.phone()
 	go func() {

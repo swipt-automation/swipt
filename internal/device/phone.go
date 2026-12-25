@@ -16,6 +16,7 @@ import (
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
 	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
+	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
 	"github.com/swipt-automation/swipt/internal/coredevice/display"
 	"github.com/swipt-automation/swipt/internal/coredevice/hid"
 	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
@@ -732,79 +733,23 @@ func (p *Phone) Info(ctx context.Context) (PhoneInfo, error) {
 	return out, nil
 }
 
-func (p *Phone) Locked(ctx context.Context) (bool, error) {
-	c, ctx, done, err := p.begin(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer done()
-	locked, err := c.lockState.locked(ctx)
-	if err != nil {
-		return false, E.Cause(err, "read the lock state")
-	}
-	return locked, nil
-}
-
-func (p *Phone) Display(ctx context.Context) (string, error) {
-	c, ctx, done, err := p.begin(ctx)
-	if err != nil {
-		return "", err
-	}
-	defer done()
-	return c.backlight(ctx)
-}
-
-func (p *Phone) Frontmost(ctx context.Context) (string, error) {
-	c, ctx, done, err := p.begin(ctx)
-	if err != nil {
-		return "", err
-	}
-	defer done()
-	front, err := c.front.get(ctx)
-	return front.bundleID, err
-}
-
-func (p *Phone) WatchForeground(ctx context.Context, emit func(string)) error {
-	var last string
-	for {
-		c, operation, done, err := p.begin(ctx)
+func (p *Phone) Frontmost() Observable[string] {
+	return Observable[string]{p, func(ctx context.Context, c *conn) (string, error) {
+		front, err := c.front.get(ctx)
 		if err != nil {
-			return err
+			return "", E.Cause(err, "read the frontmost application")
 		}
+		return front.bundleID, nil
+	}, func(_ context.Context, c *conn) observation {
 		changed := make(chan struct{}, 1)
-		cancel := c.front.watch(func(ForegroundApp) {
+		stop := c.front.watch(func(ForegroundApp) {
 			select {
 			case changed <- struct{}{}:
 			default:
 			}
 		})
-		for operation.Err() == nil {
-			wait := time.Duration(-1)
-			if front, err := c.front.get(operation); err == nil {
-				if front.bundleID != last {
-					last = front.bundleID
-					emit(last)
-				}
-			} else if operation.Err() == nil {
-				p.logger.Debug(E.Cause(err, "read the frontmost application"))
-				wait = time.Second
-			}
-			var retry <-chan time.Time
-			if wait > 0 {
-				retry = time.After(wait)
-			}
-			select {
-			case <-changed:
-			case <-retry:
-			case <-operation.Done():
-			}
-		}
-		cancel()
-		done()
-		if err = ctx.Err(); err != nil {
-			return err
-		}
-	}
+		return observation{changed, func() time.Duration { return 0 }, stop}
+	}}
 }
 
 func backlightName(state int32) (string, error) {
@@ -827,6 +772,26 @@ func (c *conn) backlight(ctx context.Context) (string, error) {
 		return "", E.Cause(err, "read the backlight state")
 	}
 	return state, nil
+}
+
+func sampled[T any](p *Phone, interval time.Duration, read func(ctx context.Context, source backend) (T, error)) Observable[T] {
+	return Observable[T]{p, func(ctx context.Context, c *conn) (T, error) {
+		return read(ctx, c.backend)
+	}, func(context.Context, *conn) observation {
+		return observation{every: func() time.Duration { return interval }}
+	}}
+}
+
+func (p *Phone) IORegistryProperties(matching diagnostics.Matching, interval time.Duration) Observable[map[string]any] {
+	return sampled(p, interval, func(ctx context.Context, source backend) (map[string]any, error) {
+		return source.IORegistryProperties(ctx, matching)
+	})
+}
+
+func (p *Phone) IORegistryEntries(matching diagnostics.Matching, interval time.Duration) Observable[[]diagnostics.RegistryEntry] {
+	return sampled(p, interval, func(ctx context.Context, source backend) ([]diagnostics.RegistryEntry, error) {
+		return source.IORegistryEntries(ctx, matching)
+	})
 }
 
 func (p *Phone) ClipboardTypes(ctx context.Context) (pasteboard.Snapshot, error) {

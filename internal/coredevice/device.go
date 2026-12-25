@@ -2,6 +2,7 @@ package coredevice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -21,6 +22,8 @@ import (
 
 const checkinLabel = "swipt"
 
+var ErrNoReply = E.New("the service closed the connection without a reply")
+
 type DeviceInfo struct {
 	UDID         string
 	ProductType  string
@@ -36,6 +39,7 @@ type Device struct {
 	session   controlSession
 	rsdConn   *xpc.Conn
 	services  map[string]uint16
+	queried   sync.Map
 	info      DeviceInfo
 	logger    logger.ContextLogger
 	done      chan struct{}
@@ -202,6 +206,47 @@ func (d *Device) DialShim(ctx context.Context, name string) (*rsd.PlistConn, err
 		return nil, err
 	}
 	return rsd.NewPlistConn(conn), nil
+}
+
+type queriedService struct {
+	access chan struct{}
+	conn   *rsd.PlistConn
+}
+
+func (d *Device) Query(ctx context.Context, name string, message map[string]any, reply any) error {
+	loaded, _ := d.queried.LoadOrStore(name, &queriedService{access: make(chan struct{}, 1)})
+	service := loaded.(*queriedService)
+	select {
+	case service.access <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-service.access }()
+	for {
+		reused := service.conn != nil
+		if !reused {
+			conn, err := d.DialShim(ctx, name)
+			if err != nil {
+				return err
+			}
+			service.conn = conn
+		}
+		err := service.conn.RequestValue(ctx, message, reply)
+		if err == nil {
+			return nil
+		}
+		service.conn.Close()
+		service.conn = nil
+		if ctx.Err() != nil || d.Closed() {
+			return err
+		}
+		if !reused {
+			if errors.Is(err, io.EOF) {
+				return ErrNoReply
+			}
+			return err
+		}
+	}
 }
 
 // pymobiledevice3 reaches a lockdown service in a tunnel through NAME.shim.remote

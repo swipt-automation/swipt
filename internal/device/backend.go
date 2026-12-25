@@ -69,7 +69,8 @@ type backend interface {
 	BacklightState(ctx context.Context) (string, error)
 	Locked(ctx context.Context) (bool, error)
 	ObserveNotifications(ctx context.Context, names []string, ready func(), notify func(name string)) error
-	SmartBattery(ctx context.Context) (*diagnostics.SmartBattery, error)
+	IORegistryProperties(ctx context.Context, matching diagnostics.Matching) (map[string]any, error)
+	IORegistryEntries(ctx context.Context, matching diagnostics.Matching) ([]diagnostics.RegistryEntry, error)
 
 	NewHID(display func() int, mode hid.KeyboardMode) hidInput
 	NewPasteboard(ctx context.Context) pasteboardClient

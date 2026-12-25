@@ -252,20 +252,10 @@ func (s *Session) Launch(ctx context.Context, bundleID, payloadURL string, argum
 	if err == nil {
 		return nil
 	}
-	if locked, lockErr := passcodeRequired(ctx, target); lockErr == nil && locked {
+	if locked, lockErr := target.Locked(ctx); lockErr == nil && locked {
 		return E.Cause1(device.ErrLocked, err)
 	}
 	return err
-}
-
-func passcodeRequired(ctx context.Context, target *coredevice.Device) (bool, error) {
-	conn, err := target.DialLockState(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer conn.Close()
-	state, err := conn.LockState(ctx)
-	return state.PasscodeRequired, err
 }
 
 func (s *Session) installed(ctx context.Context, bundleID string) (instproxy.Application, bool, error) {

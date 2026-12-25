@@ -10,10 +10,11 @@ import (
 	"github.com/swipt-automation/swipt/internal/coredevice/display"
 	"github.com/swipt-automation/swipt/internal/coredevice/imagemounter"
 	"github.com/swipt-automation/swipt/internal/coredevice/pairing"
+	"github.com/swipt-automation/swipt/internal/coredevice/rsd"
 )
 
 var (
-	ErrLocked  = E.New("the device is locked")
+	ErrLocked  = rsd.ErrLocked
 	ErrStalled = E.New("the device's accessibility service stopped answering")
 )
 

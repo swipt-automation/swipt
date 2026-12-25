@@ -266,13 +266,8 @@ func (r *remotePairer) Close() {
 }
 
 func waitUnlocked(ctx context.Context, target *coredevice.Device) error {
-	conn, err := target.DialLockState(ctx)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-	state, err := conn.LockState(ctx)
-	if err != nil || !state.PasscodeRequired {
+	locked, err := target.Locked(ctx)
+	if err != nil || !locked {
 		return err
 	}
 	if proxy, proxyErr := target.DialShim(ctx, "com.apple.mobile.notification_proxy.shim.remote"); proxyErr == nil {
@@ -287,8 +282,8 @@ func waitUnlocked(ctx context.Context, target *coredevice.Device) error {
 			}
 		}
 		if observing {
-			state, err = conn.LockState(ctx)
-			if err != nil || !state.PasscodeRequired {
+			locked, err = target.Locked(ctx)
+			if err != nil || !locked {
 				stop()
 				_ = proxy.Close()
 				return err
@@ -311,8 +306,8 @@ func waitUnlocked(ctx context.Context, target *coredevice.Device) error {
 				if message["Command"] != "RelayNotification" {
 					continue
 				}
-				state, err = conn.LockState(ctx)
-				if err != nil || !state.PasscodeRequired {
+				locked, err = target.Locked(ctx)
+				if err != nil || !locked {
 					stop()
 					_ = proxy.Close()
 					return err
@@ -324,8 +319,8 @@ func waitUnlocked(ctx context.Context, target *coredevice.Device) error {
 		}
 	}
 	for {
-		state, err = conn.LockState(ctx)
-		if err != nil || !state.PasscodeRequired {
+		locked, err = target.Locked(ctx)
+		if err != nil || !locked {
 			return err
 		}
 		timer := time.NewTimer(time.Second)

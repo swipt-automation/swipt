@@ -1,5 +1,6 @@
 import { decodeBase64, encodeBase64 } from "./base64";
 import { nameOf } from "./paths";
+import { decodeValue, type EncodedValue } from "./values";
 
 export interface DatabaseChangeEvent {
   databaseName: string;
@@ -136,20 +137,15 @@ const encodeParams = (params: unknown[]): unknown => {
   return params.map(encodeValue);
 };
 
-const decodeValue = (value: unknown): unknown =>
-  isPlainObject(value) && typeof value.$b === "string"
-    ? decodeBase64(value.$b)
-    : value;
-
 const composer =
   <T>(columns: string[], raw: boolean) =>
   (row: unknown[]): T => {
     if (raw) {
-      return row.map(decodeValue) as T;
+      return (row as EncodedValue[]).map(decodeValue) as T;
     }
     const object: Record<string, unknown> = {};
     for (let index = 0; index < columns.length; index++) {
-      object[columns[index]] = decodeValue(row[index]);
+      object[columns[index]] = decodeValue(row[index] as EncodedValue);
     }
     return object as T;
   };

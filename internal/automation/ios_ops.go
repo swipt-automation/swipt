@@ -4,6 +4,7 @@ package automation
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"math"
@@ -16,6 +17,7 @@ import (
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
+	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
 	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/fault"
@@ -70,31 +72,95 @@ func deviceInfo(ctx context.Context, call *operation) (any, error) {
 	}, nil
 }
 
-func readState(ctx context.Context, phone *device.Phone, name string) (any, error) {
+const maxSafeInteger = 1<<53 - 1
+
+func encodeValue(value any) any {
+	switch value := value.(type) {
+	case []byte:
+		return map[string]any{"$b": base64.StdEncoding.EncodeToString(value)}
+	case uint64:
+		if value > maxSafeInteger {
+			return map[string]any{"$i": strconv.FormatUint(value, 10)}
+		}
+	case int64:
+		if value > maxSafeInteger || value < -maxSafeInteger {
+			return map[string]any{"$i": strconv.FormatInt(value, 10)}
+		}
+	case []any:
+		return common.Map(value, encodeValue)
+	case map[string]any:
+		entries := make(map[string]any, len(value))
+		for key, item := range value {
+			entries[key] = encodeValue(item)
+		}
+		return map[string]any{"$d": entries}
+	}
+	return value
+}
+
+type observedState struct {
+	get   func(ctx context.Context) (any, error)
+	watch func(ctx context.Context, publish func(any)) error
+}
+
+func observed[T any](state device.Observable[T], encode func(T) any) observedState {
+	return observedState{func(ctx context.Context) (any, error) {
+		value, err := state.Get(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return encode(value), nil
+	}, func(ctx context.Context, publish func(any)) error {
+		return state.Values(ctx, func(value T) { publish(encode(value)) })
+	}}
+}
+
+func plain[T any](value T) any { return value }
+
+func observedStateOf(call *operation) (state observedState, err error) {
+	var name string
+	var matching diagnostics.Matching
+	var intervalMs *float64
+	if err = call.decode(1, &name, &matching, &intervalMs); err != nil {
+		return state, err
+	}
+	interval, err := sampleInterval(intervalMs)
+	if err != nil {
+		return state, err
+	}
+	phone := call.phone()
 	switch name {
 	case "foreground":
-		return phone.Frontmost(ctx)
+		return observed(phone.Frontmost(), plain), nil
 	case "locked":
-		return phone.Locked(ctx)
+		return observed(phone.Locked(), plain), nil
 	case "display":
-		return phone.Display(ctx)
-	case "power":
-		return phone.Power(ctx)
+		return observed(phone.Display(), plain), nil
+	case "simulatedLocation":
+		location := call.engine.host.options.Device.location
+		return observedState{func(context.Context) (any, error) {
+			value, _ := location.read()
+			return value, nil
+		}, location.watch}, nil
+	case "ioRegistryEntries":
+		return observed(phone.IORegistryEntries(matching, interval), plain), nil
+	case "ioRegistryProperties":
+		return observed(phone.IORegistryProperties(matching, interval), func(properties map[string]any) any {
+			if properties == nil {
+				return nil
+			}
+			return encodeValue(properties)
+		}), nil
 	}
-	return nil, E.Cause1(ErrInvalid, E.New("unknown state ", strconv.Quote(name)))
+	return state, E.Cause1(ErrInvalid, E.New("unknown state ", strconv.Quote(name)))
 }
 
 func deviceState(ctx context.Context, call *operation) (any, error) {
-	var name string
-	if err := call.decode(1, &name); err != nil {
+	state, err := observedStateOf(call)
+	if err != nil {
 		return nil, err
 	}
-	phone := call.phone()
-	if name == "simulatedLocation" {
-		location, _ := call.engine.host.options.Device.location.read()
-		return location, nil
-	}
-	return readState(ctx, phone, name)
+	return state.get(ctx)
 }
 
 func deviceTap(ctx context.Context, phone *device.Phone, call *operation) error {
@@ -483,29 +549,11 @@ func elementTimeout(timeoutMs *float64) (time.Duration, error) {
 }
 
 func watchDeviceState(ctx context.Context, call *operation, publish func(any), ended func(error)) error {
-	var name string
-	if err := call.decode(1, &name); err != nil {
+	state, err := observedStateOf(call)
+	if err != nil {
 		return err
 	}
-	phone := call.phone()
-	switch name {
-	case "foreground":
-		go func() {
-			ended(phone.WatchForeground(ctx, func(app string) { publish(app) }))
-		}()
-	case "locked", "display":
-		go func() {
-			ended(phone.WatchState(ctx, name, publish))
-		}()
-	case "power":
-		go func() {
-			ended(phone.WatchPower(ctx, func(state device.PowerState) { publish(state) }))
-		}()
-	case "simulatedLocation":
-		go call.engine.host.options.Device.location.watch(ctx, publish)
-	default:
-		return E.Cause1(ErrInvalid, E.New("unknown state ", strconv.Quote(name)))
-	}
+	go func() { ended(state.watch(ctx, publish)) }()
 	return nil
 }
 
@@ -570,6 +618,16 @@ func duration(name string, value *float64) (time.Duration, error) {
 		return 0, E.Cause1(ErrInvalid, E.New(name, " must be positive"))
 	}
 	return milliseconds(*value), nil
+}
+
+func sampleInterval(intervalMs *float64) (time.Duration, error) {
+	if intervalMs == nil {
+		return time.Second, nil
+	}
+	if *intervalMs < 1 {
+		return 0, E.Cause1(ErrInvalid, E.New("intervalMs must be at least 1"))
+	}
+	return milliseconds(*intervalMs), nil
 }
 
 func milliseconds(value float64) time.Duration {

@@ -39,37 +39,45 @@ export interface DarwinNotification {
   readonly time: number;
 }
 
-/** Power is in watts, voltage in volts, and current in amperes. */
-export interface PowerState {
-  /** Unix milliseconds when the device took the measurements. */
-  readonly time: number;
-  /** What the device draws from the adapter. */
-  readonly input?: PowerInput;
-  /** The power that the device consumes, without what charges the battery. */
-  readonly load?: number;
-  readonly battery: Battery;
-  /** Absent while the device is unplugged. */
-  readonly adapter?: PowerAdapter;
+export type IORegistryValue =
+  | string
+  | number
+  | bigint
+  | boolean
+  | Uint8Array
+  | readonly IORegistryValue[]
+  | IORegistryProperties;
+
+export interface IORegistryProperties {
+  readonly [key: string]: IORegistryValue;
 }
 
-export interface PowerInput {
-  readonly power: number;
-  readonly voltage: number;
-  readonly current: number;
-}
-
-export interface Battery {
-  /** From 0 to 1. */
-  readonly level: number;
-  readonly charging: boolean;
-  /** Negative while the battery discharges. */
-  readonly power: number;
-}
-
-export interface PowerAdapter {
+export interface IORegistryMatching {
+  /** IOService by default. */
+  readonly plane?: string;
+  readonly className?: string;
   readonly name?: string;
-  readonly wireless: boolean;
-  readonly maximumPower: number;
+}
+
+export interface IORegistryState<T> extends ObservableState<T> {
+  values(
+    options?: CallOptions & { readonly intervalMs?: number },
+  ): AsyncIterable<T>;
+}
+
+export interface IORegistryEntry {
+  readonly name: string;
+  readonly className: string;
+  readonly superclasses: readonly string[];
+  readonly path: readonly string[];
+  readonly state?: {
+    readonly registered: boolean;
+    readonly matched: boolean;
+    readonly active: boolean;
+    readonly busy: number;
+  };
+  /** Absent when iOS withholds the properties from Swipt. */
+  readonly properties?: IORegistryState<IORegistryProperties | null>;
 }
 
 export interface PasteboardItem {
@@ -101,8 +109,6 @@ export declare function screenshot(options?: CallOptions): Promise<RasterImage>;
 export declare const foregroundApplication: ObservableState<string>;
 export declare const locked: ObservableState<boolean>;
 export declare const displayState: ObservableState<DisplayState>;
-/** @available apiLevel 7 */
-export declare const power: ObservableState<PowerState>;
 export declare function unlock(options?: CallOptions): Promise<void>;
 
 export declare function applicationEvents(
@@ -117,6 +123,14 @@ export declare function darwinNotifications(
   names: readonly string[],
   options?: CallOptions,
 ): AsyncIterable<DarwinNotification>;
+/** @available apiLevel 9 */
+export declare const ioRegistry: {
+  properties(
+    matching?: IORegistryMatching,
+  ): IORegistryState<IORegistryProperties | null>;
+  /** Without a jailbreak, some iOS versions reject with NotSupportedError. */
+  entries(matching?: IORegistryMatching): IORegistryState<IORegistryEntry[]>;
+};
 export declare function installedApplications(
   options?: CallOptions,
 ): Promise<InstalledApplication[]>;

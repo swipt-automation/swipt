@@ -226,56 +226,29 @@ func (d *darwinNotifications) close() {
 	}
 }
 
-func (p *Phone) WatchState(ctx context.Context, name string, emit func(any)) error {
-	read := func(ctx context.Context, c *conn) (any, error) {
-		if name == "locked" {
-			locked, err := c.lockState.locked(ctx)
-			if err != nil {
-				return nil, E.Cause(err, "read the lock state")
-			}
-			return locked, nil
-		}
-		return c.backlight(ctx)
-	}
-	var last any
-	first := true
-	for {
-		c, release, err := p.connection.acquire(ctx)
+func (p *Phone) Locked() Observable[bool] {
+	return observeState(p, func(ctx context.Context, c *conn) (bool, error) {
+		locked, err := c.lockState.locked(ctx)
 		if err != nil {
-			return err
+			return false, E.Cause(err, "read the lock state")
 		}
-		changed, relayed, cancel := c.darwin.watch()
-		operation, stop := c.operation(ctx)
-		_ = c.darwin.waitReady(operation)
-		for operation.Err() == nil {
-			value, err := read(operation, c)
-			switch {
-			case err != nil && operation.Err() == nil:
-				p.logger.Debug(E.Cause(err, "read ", name))
-			case err == nil && (first || value != last):
-				first, last = false, value
-				emit(value)
+		return locked, nil
+	})
+}
+
+func (p *Phone) Display() Observable[string] {
+	return observeState(p, func(ctx context.Context, c *conn) (string, error) { return c.backlight(ctx) })
+}
+
+func observeState[T any](p *Phone, read func(ctx context.Context, c *conn) (T, error)) Observable[T] {
+	return Observable[T]{p, read, func(ctx context.Context, c *conn) observation {
+		changed, relayed, stop := c.darwin.watch()
+		_ = c.darwin.waitReady(ctx)
+		return observation{changed, func() time.Duration {
+			if relayed() {
+				return 0
 			}
-			var fallback <-chan time.Time
-			var timer *time.Timer
-			if err != nil || !relayed() {
-				timer = time.NewTimer(displayPoll)
-				fallback = timer.C
-			}
-			select {
-			case <-changed:
-			case <-fallback:
-			case <-operation.Done():
-			}
-			if timer != nil {
-				timer.Stop()
-			}
-		}
-		stop()
-		cancel()
-		release()
-		if err = ctx.Err(); err != nil {
-			return err
-		}
-	}
+			return displayPoll
+		}, stop}
+	}}
 }

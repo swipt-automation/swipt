@@ -1,6 +1,7 @@
 package rsd
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"fmt"
@@ -13,6 +14,8 @@ import (
 )
 
 const maxPlistLength = 64 << 20
+
+var ErrLocked = E.New("the device is locked")
 
 type PlistConn struct {
 	conn net.Conn
@@ -56,6 +59,11 @@ func (c *PlistConn) ReceiveValue(value any) error {
 	if err != nil {
 		return err
 	}
+	// CFPropertyList leaves the characters that XML 1.0 excludes in its strings,
+	// such as the SerialString of a power adapter (iOS 27.4 24D5036l).
+	if bytes.HasPrefix(data, []byte("<?xml")) {
+		data = bytes.Map(xmlCharacter, data)
+	}
 	_, err = plist.Unmarshal(data, value)
 	if err != nil {
 		return E.Cause(err, "decode message")
@@ -63,48 +71,47 @@ func (c *PlistConn) ReceiveValue(value any) error {
 	return nil
 }
 
-func (c *PlistConn) Request(ctx context.Context, message map[string]any) (result map[string]any, resultErr error) {
-	if err := ctx.Err(); err != nil {
+func xmlCharacter(r rune) rune {
+	if r < ' ' && r != '\t' && r != '\n' && r != '\r' || r == '\uFFFE' || r == '\uFFFF' {
+		return -1
+	}
+	return r
+}
+
+func (c *PlistConn) Request(ctx context.Context, message map[string]any) (map[string]any, error) {
+	var reply map[string]any
+	err := c.RequestValue(ctx, message, &reply)
+	if err != nil {
 		return nil, err
 	}
-	stop := context.AfterFunc(ctx, func() { c.conn.Close() })
-	defer func() {
-		if !stop() {
-			c.conn.Close()
-			result = nil
-			resultErr = ctx.Err()
+	return reply, nil
+}
+
+func (c *PlistConn) RequestValue(ctx context.Context, message map[string]any, reply any) error {
+	return c.exchange(ctx, func() error {
+		err := c.Send(message)
+		if err != nil {
+			return err
 		}
-	}()
-	err := c.Send(message)
-	if err == nil {
-		var reply map[string]any
-		reply, err = c.Receive()
-		if err == nil {
-			return reply, nil
-		}
-	}
-	if ctx.Err() != nil {
-		return nil, ctx.Err()
-	}
-	return nil, err
+		return c.ReceiveValue(reply)
+	})
 }
 
 // pymobiledevice3 reads two replies after RSDCheckin: RSDCheckin first,
 // then StartService, whose Error field reports a failure (pymobiledevice3
 // 9c33842, pymobiledevice3/remote/remote_service_discovery.py:437-447).
-func (c *PlistConn) Checkin(ctx context.Context, label string) (err error) {
-	if err = ctx.Err(); err != nil {
+func (c *PlistConn) Checkin(ctx context.Context, label string) error {
+	return c.exchange(ctx, func() error { return c.checkin(label) })
+}
+
+func (c *PlistConn) exchange(ctx context.Context, exchange func() error) error {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	stop := context.AfterFunc(ctx, func() { c.conn.Close() })
-	defer func() {
-		if !stop() {
-			c.conn.Close()
-			err = ctx.Err()
-		}
-	}()
-	err = c.checkin(label)
-	if err != nil && ctx.Err() != nil {
+	err := exchange()
+	if !stop() {
+		c.conn.Close()
 		return ctx.Err()
 	}
 	return err
@@ -129,10 +136,19 @@ func (c *PlistConn) checkin(label string) error {
 	if reply["Request"] != "StartService" {
 		return E.New("RSDCheckin: unexpected reply ", fmt.Sprint(reply))
 	}
-	if message, failed := reply["Error"]; failed {
+	switch message := reply["Error"]; message {
+	case nil:
+		return nil
+	// lockdownd refuses to start a service while the device is locked if it has not
+	// been unlocked since it started, or not within the last 24 hours of its own
+	// clock, for which an unlock later than the current time does not count (iOS
+	// 27.3 24C5037i, lockdownd UUID 8A5552D1-A2A4-36C6-805A-E81C3B5B8DD9,
+	// 0x10002083c..0x100020998, 0x10000c8f4..0x10000cbfc).
+	case "PasswordProtected":
+		return E.Cause(ErrLocked, "RSDCheckin")
+	default:
 		return E.New("RSDCheckin: service did not start: ", fmt.Sprint(message))
 	}
-	return nil
 }
 
 func (c *PlistConn) Read(data []byte) (int, error) {

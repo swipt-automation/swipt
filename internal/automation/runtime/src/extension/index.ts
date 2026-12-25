@@ -1,3 +1,4 @@
+import "../shared/values";
 import { deliver, end, settle, sleep } from "./async";
 import { console } from "./console";
 import { hooks } from "./extension";

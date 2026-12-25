@@ -91,14 +91,14 @@ func (l *locationSimulation) read() (any, <-chan struct{}) {
 	return map[string]any{"latitude": l.current.Latitude, "longitude": l.current.Longitude}, l.changed
 }
 
-func (l *locationSimulation) watch(ctx context.Context, publish func(any)) {
+func (l *locationSimulation) watch(ctx context.Context, publish func(any)) error {
 	for {
 		location, changed := l.read()
 		publish(location)
 		select {
 		case <-changed:
 		case <-ctx.Done():
-			return
+			return ctx.Err()
 		}
 	}
 }

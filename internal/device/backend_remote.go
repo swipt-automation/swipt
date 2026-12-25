@@ -36,9 +36,6 @@ type remoteBackend struct {
 
 	captureAccess sync.Mutex
 
-	lockAccess sync.Mutex
-	lockState  *coredevice.LockStateConn
-
 	locationAccess sync.Mutex
 	location       *instruments.Location
 }
@@ -63,12 +60,6 @@ func (b *remoteBackend) Close() error {
 	b.locationAccess.Lock()
 	b.closeLocation()
 	b.locationAccess.Unlock()
-	b.lockAccess.Lock()
-	if b.lockState != nil {
-		b.lockState.Close()
-		b.lockState = nil
-	}
-	b.lockAccess.Unlock()
 	return b.Device.Close()
 }
 
@@ -89,30 +80,6 @@ func (b *remoteBackend) BacklightState(ctx context.Context) (string, error) {
 		return backlightName(b.backlight())
 	}
 	return b.display.BacklightState(ctx)
-}
-
-func (b *remoteBackend) Locked(ctx context.Context) (bool, error) {
-	b.lockAccess.Lock()
-	defer b.lockAccess.Unlock()
-	for {
-		reused := b.lockState != nil
-		if !reused {
-			conn, err := b.DialLockState(ctx)
-			if err != nil {
-				return false, err
-			}
-			b.lockState = conn
-		}
-		state, err := b.lockState.LockState(ctx)
-		if err == nil {
-			return state.PasscodeRequired, nil
-		}
-		b.lockState.Close()
-		b.lockState = nil
-		if !reused || ctx.Err() != nil {
-			return false, err
-		}
-	}
 }
 
 func (b *remoteBackend) ObserveNotifications(ctx context.Context, names []string, ready func(), notify func(name string)) error {
@@ -144,8 +111,12 @@ func (b *remoteBackend) ObserveNotifications(ctx context.Context, names []string
 	}
 }
 
-func (b *remoteBackend) SmartBattery(ctx context.Context) (*diagnostics.SmartBattery, error) {
-	return diagnostics.ReadSmartBattery(ctx, b.Device)
+func (b *remoteBackend) IORegistryProperties(ctx context.Context, matching diagnostics.Matching) (map[string]any, error) {
+	return diagnostics.IORegistryProperties(ctx, b.Device, matching)
+}
+
+func (b *remoteBackend) IORegistryEntries(ctx context.Context, matching diagnostics.Matching) ([]diagnostics.RegistryEntry, error) {
+	return diagnostics.IORegistryEntries(ctx, b.Device, matching)
 }
 
 func (b *remoteBackend) NewHID(display func() int, mode hid.KeyboardMode) hidInput {

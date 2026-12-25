@@ -5,26 +5,44 @@ import type {
   DeviceInfo,
   DisplayState,
   InstalledApplication,
+  IORegistryEntry,
+  IORegistryMatching,
+  IORegistryProperties,
+  IORegistryState,
   NewPasteboardItem,
   PasteboardItem,
-  PowerState,
   SimulatedLocation,
 } from "@swipt/api/ios/device";
 
+import { decodeValue, type EncodedValue } from "../../shared/values";
 import { invoke, stream, subscribe } from "../async";
 import { handleOfURI } from "../files";
 import { imageResult, run } from "../image";
 import { native } from "../native";
 import { act, check, optionsOf, signalOf, type Options } from "../options";
 
-const state = <T>(name: string): ObservableState<T> =>
+const state = <T>(
+  name: string,
+  argument?: unknown,
+  decode = (value: unknown) => value as T,
+): IORegistryState<T> =>
   Object.freeze({
-    get: (options?: Options) =>
-      invoke<T>("device.state", [name], {
-        signal: signalOf(check(options, [])),
-      }),
-    values: (options?: Options) =>
-      stream<T>("device.state", [name], signalOf(check(options, [])), "latest"),
+    get: async (options?: Options) =>
+      decode(
+        await invoke("device.state", [name, argument], {
+          signal: signalOf(check(options, [])),
+        }),
+      ),
+    values: (options?: Options & { readonly intervalMs?: number }) => {
+      const { intervalMs } = optionsOf(options, ["intervalMs"]);
+      return stream<T>(
+        "device.state",
+        [name, argument, intervalMs],
+        signalOf(options),
+        "latest",
+        decode,
+      );
+    },
   });
 
 const bundleIdOf = (bundleId: unknown): string => {
@@ -43,7 +61,6 @@ export const screenshot = (options?: Options) =>
 export const foregroundApplication = state<string>("foreground");
 export const locked = state<boolean>("locked");
 export const displayState = state<DisplayState>("display");
-export const power = state<PowerState>("power");
 export const simulatedLocation = Object.freeze({
   ...state<SimulatedLocation | null>("simulatedLocation"),
   set: (location: SimulatedLocation | null, options?: Options) => {
@@ -86,6 +103,36 @@ export const darwinNotifications = (
     (value) => Object.freeze(value as DarwinNotification),
   );
 };
+
+const propertiesOf = (matching: unknown) =>
+  state<IORegistryProperties | null>(
+    "ioRegistryProperties",
+    matching,
+    (value) =>
+      decodeValue(value as EncodedValue) as IORegistryProperties | null,
+  );
+const matchingOf = (matching: unknown) => ({
+  plane: "IOService",
+  ...optionsOf(matching, ["plane", "className", "name"]),
+});
+
+export const ioRegistry = Object.freeze({
+  properties: (matching?: IORegistryMatching) =>
+    propertiesOf(matchingOf(matching)),
+  entries: (matching?: IORegistryMatching) =>
+    state("ioRegistryEntries", matchingOf(matching), (value) =>
+      (
+        value as (Omit<IORegistryEntry, "properties"> & {
+          matching?: unknown;
+        })[]
+      ).map(({ matching, ...entry }): IORegistryEntry =>
+        Object.freeze({
+          ...entry,
+          properties: matching ? propertiesOf(matching) : undefined,
+        }),
+      ),
+    ),
+});
 export const installedApplications = (options?: Options) =>
   invoke<InstalledApplication[]>("device.installedApplications", [], {
     signal: signalOf(check(options, [])),
