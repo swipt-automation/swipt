@@ -74,7 +74,7 @@ func (s *Connection) OpenScreenStream(ctx context.Context, options screen.Option
 }
 
 func (b *remoteBackend) OpenScreenStream(ctx context.Context, streams *screenStreams, options screen.Options, consumer screen.Consumer) (screen.Stream, error) {
-	active, err := streams.connection.activeDisplay(ctx, b)
+	active, _, err := streams.connection.activeDisplay(ctx, b)
 	if err != nil {
 		return nil, err
 	}
@@ -368,8 +368,8 @@ func (s *screenStreams) observe(packet []byte, arrival time.Time) {
 	s.seen.Store(at)
 }
 
-func (s *screenStreams) steadySince(at time.Time) bool {
-	return time.Since(time.Unix(0, s.seen.Load())) < phoneGeometryLife && s.oriented.Load() < at.UnixNano()
+func (s *screenStreams) steadySince(at time.Time, lifetime time.Duration) bool {
+	return time.Since(time.Unix(0, s.seen.Load())) < lifetime && s.oriented.Load() < at.UnixNano()
 }
 
 func (s *Connection) startCapture(ctx context.Context, options screen.Options) (*deviceStream, error) {
@@ -401,7 +401,7 @@ func (s *Connection) startCapture(ctx context.Context, options screen.Options) (
 		}
 		s.logger.Warn(E.Cause(err, "observe screen-viewing notifications"))
 	}
-	active, err := s.activeDisplay(ctx, a.backend)
+	active, _, err := s.activeDisplay(ctx, a.backend)
 	if err != nil {
 		return nil, err
 	}

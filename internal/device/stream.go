@@ -311,7 +311,7 @@ func (s *Connection) startVideo(ctx context.Context, a *conn, request media.Serv
 		}
 		s.logger.Warn(E.Cause(err, "observe screen-viewing notifications"))
 	}
-	active, err := s.activeDisplay(ctx, a.backend)
+	active, _, err := s.activeDisplay(ctx, a.backend)
 	if err != nil {
 		return nil, err
 	}

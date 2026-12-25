@@ -111,13 +111,14 @@ type Connection struct {
 	phone    *Phone
 	viewing  *screenViewing
 
-	ctx         context.Context
-	cancel      context.CancelFunc
-	done        chan struct{}
-	retry       chan struct{}
-	demand      chan struct{}
-	displayWake chan struct{}
-	routeCheck  chan struct{}
+	ctx             context.Context
+	cancel          context.CancelFunc
+	done            chan struct{}
+	retry           chan struct{}
+	demand          chan struct{}
+	displayWake     chan struct{}
+	displayRevision atomic.Uint64
+	routeCheck      chan struct{}
 
 	access         sync.Mutex
 	started        bool
@@ -638,7 +639,7 @@ func (s *Connection) serveDevice(session context.Context, device *coredevice.Dev
 	if !device.HasService(displayService) {
 		return newError(ProblemUnsupported, "the device does not offer ", displayService, " although its disk image is mounted")
 	}
-	if _, err = s.activeDisplay(session, b); err != nil {
+	if _, _, err = s.activeDisplay(session, b); err != nil {
 		return lostOr(device, err)
 	}
 	c := s.attach(session, b)
@@ -663,7 +664,7 @@ func (s *Connection) serveLocal(session context.Context) {
 	b := openLocalBackend(s.logger, s.options.BacklightState)
 	defer b.Close()
 	s.describe(session, b)
-	if _, err := s.activeDisplay(session, b); err != nil {
+	if _, _, err := s.activeDisplay(session, b); err != nil {
 		s.fail(err)
 		return
 	}
@@ -703,17 +704,20 @@ func (s *Connection) describe(ctx context.Context, b backend) coredevice.DeviceI
 	return info
 }
 
-func (s *Connection) activeDisplay(ctx context.Context, b backend) (display.DisplayInfo, error) {
+func (s *Connection) activeDisplay(ctx context.Context, b backend) (display.DisplayInfo, uint64, error) {
+	revision := s.displayRevision.Load()
 	displays, err := b.Displays(ctx)
 	if err != nil {
-		return display.DisplayInfo{}, E.Cause(err, "read the device's displays")
+		return display.DisplayInfo{}, 0, E.Cause(err, "read the device's displays")
 	}
 	active, found := display.Active(displays)
 	if !found {
-		return display.DisplayInfo{}, E.New("the device lists no usable screen among its ", len(displays), " displays")
+		return display.DisplayInfo{}, 0, E.New("the device lists no usable screen among its ", len(displays), " displays")
 	}
-	s.updateDisplay(active)
-	return active, nil
+	if s.updateDisplay(active) {
+		revision++
+	}
+	return active, revision, nil
 }
 
 func (s *Connection) routeChanged(local, remote netip.AddrPort) bool {
@@ -900,24 +904,29 @@ func (s *Connection) watchDisplay(c *conn) {
 				continue
 			}
 		}
-		if _, err := s.activeDisplay(c.ctx, c.backend); err != nil && c.ctx.Err() == nil {
+		if _, _, err := s.activeDisplay(c.ctx, c.backend); err != nil && c.ctx.Err() == nil {
 			s.logger.Debug(err)
 		}
 	}
 }
 
 func (s *Connection) checkDisplay() {
+	s.displayRevision.Add(1)
 	select {
 	case s.displayWake <- struct{}{}:
 	default:
 	}
 }
 
-func (s *Connection) updateDisplay(info display.DisplayInfo) {
+func (s *Connection) updateDisplay(info display.DisplayInfo) bool {
 	s.access.Lock()
 	previous := s.display
 	s.display = info
 	changed := previous.Width != info.Width || previous.Height != info.Height
+	revisionChanged := changed || previous.ID != info.ID || previous.UniqueID != info.UniqueID || previous.CurrentOrientation != info.CurrentOrientation || previous.PointScale != info.PointScale || previous.NativeWidth != info.NativeWidth || previous.NativeHeight != info.NativeHeight
+	if revisionChanged {
+		s.displayRevision.Add(1)
+	}
 	if changed {
 		shown := screenInfo(info)
 		screen := rfb.ServerScreen{Width: shown.Width, Height: shown.Height, Scale: shown.Scale, Model: s.screen.Model}
@@ -936,6 +945,7 @@ func (s *Connection) updateDisplay(info display.DisplayInfo) {
 		s.logger.Debug("screen size changed: ", info.Width, "x", info.Height)
 		s.screenChanged()
 	}
+	return revisionChanged
 }
 
 func (s *Connection) displayID() int {

@@ -158,12 +158,8 @@ func (p *Phone) Perform(ctx context.Context, ref, name string) error {
 		return err
 	}
 	defer done()
-	geometry, err := c.readGeometry(ctx)
-	if err != nil {
-		return err
-	}
 	started := time.Now()
-	s := &axSession{phone: p, conn: c, geometry: geometry}
+	s := &axSession{phone: p, conn: c}
 	err = c.ax.do(ctx, true, 0, func(ctx context.Context, client *accessibility.Client) error {
 		s.client = client
 		node, err := p.element(c, ref)

@@ -23,8 +23,9 @@ import (
 )
 
 const (
-	phoneGeometryLife = time.Second
-	phoneEdgeRegion   = 4.0
+	phoneGeometryLife     = time.Second
+	phoneInfoGeometryLife = phoneGeometryLife / 2
+	phoneEdgeRegion       = 4.0
 )
 
 type Point struct {
@@ -140,19 +141,25 @@ func (p *Phone) WaitConnected(ctx context.Context) error {
 }
 
 type phoneGeometry struct {
+	revision uint64
 	PhoneScreen
 	turns   int
 	display display.DisplayInfo
 }
 
 func (c *conn) readGeometry(ctx context.Context) (phoneGeometry, error) {
+	return c.readGeometryWithin(ctx, phoneGeometryLife)
+}
+
+func (c *conn) readGeometryWithin(ctx context.Context, lifetime time.Duration) (phoneGeometry, error) {
 	c.geometryAccess.Lock()
 	defer c.geometryAccess.Unlock()
-	if time.Since(c.geometryAt) < phoneGeometryLife || c.connection.screens.steadySince(c.geometryAt) {
+	revision := c.connection.displayRevision.Load()
+	if !c.geometryAt.IsZero() && c.geometry.revision == revision && (time.Since(c.geometryAt) < lifetime || c.connection.screens.steadySince(c.geometryAt, lifetime)) {
 		return c.geometry, nil
 	}
 	asked := time.Now()
-	active, err := c.connection.activeDisplay(ctx, c.backend)
+	active, revision, err := c.connection.activeDisplay(ctx, c.backend)
 	if err != nil {
 		return phoneGeometry{}, err
 	}
@@ -171,6 +178,7 @@ func (c *conn) readGeometry(ctx context.Context) (phoneGeometry, error) {
 		orientation = "portraitUpsideDown"
 	}
 	c.geometry = phoneGeometry{
+		revision:    revision,
 		PhoneScreen: PhoneScreen{Width: float64(width) / scale, Height: float64(height) / scale, Scale: scale, Orientation: orientation},
 		turns:       touch,
 		display:     active,
@@ -690,15 +698,29 @@ func (p *Phone) Info(ctx context.Context) (PhoneInfo, error) {
 	defer done()
 	info := c.backend.Info()
 	out := PhoneInfo{Name: *p.connection.name.Load(), Model: info.ProductType, OSVersion: info.OSVersion, Build: info.BuildVersion}
-	geometry, err := c.readGeometry(ctx)
+	queryCtx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	var (
+		geometry    phoneGeometry
+		geometryErr error
+	)
+	geometryDone := make(chan struct{})
+	go func() {
+		defer close(geometryDone)
+		geometry, geometryErr = c.readGeometryWithin(queryCtx, phoneInfoGeometryLife)
+		if geometryErr != nil {
+			cancel(geometryErr)
+		}
+	}()
+	out.Language, err = c.backend.Language(queryCtx)
 	if err != nil {
-		return PhoneInfo{}, err
+		cancel(err)
+	}
+	<-geometryDone
+	if geometryErr != nil || err != nil {
+		return PhoneInfo{}, context.Cause(queryCtx)
 	}
 	out.Screen = geometry.PhoneScreen
-	out.Language, err = c.backend.Language(ctx)
-	if err != nil {
-		return PhoneInfo{}, err
-	}
 	s := p.connection
 	s.access.Lock()
 	changed := out.Language != s.language
