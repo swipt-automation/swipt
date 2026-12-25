@@ -108,7 +108,7 @@ func (c *clipboardBridge) read(ctx context.Context) (*rfb.Clipboard, error) {
 	if a == nil {
 		return nil, fault.ErrDisconnected
 	}
-	snapshot, err := a.pasteboard.Read(ctx, math.MaxInt64)
+	snapshot, err := a.pasteboard.Read(ctx, pasteboard.Selection{MaximumSize: math.MaxInt64})
 	if err != nil {
 		return nil, err
 	}

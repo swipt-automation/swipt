@@ -129,24 +129,43 @@ const pasteboardText = Object.freeze({
 });
 const pasteboardItems = Object.freeze({
   get: async (
-    options?: Options & { readonly maximumSize?: number },
+    options?: Options & {
+      readonly maximumSize?: number;
+      readonly filter?: (
+        type: string,
+        source: "local" | "remote",
+        types: readonly string[],
+      ) => boolean;
+    },
   ): Promise<PasteboardItem[]> => {
-    const { maximumSize } = optionsOf(options, ["maximumSize"]);
+    const { maximumSize, filter } = optionsOf(options, [
+      "maximumSize",
+      "filter",
+    ]);
     if (
       maximumSize !== undefined &&
       (!Number.isSafeInteger(maximumSize) || (maximumSize as number) < 0)
     ) {
       throw new TypeError("maximumSize must be a non-negative integer");
     }
+    if (filter !== undefined && typeof filter !== "function") {
+      throw new TypeError("filter must be a function");
+    }
+    const signal = signalOf(options);
+    let selected: string[] | null = null;
+    if (filter) {
+      const { source, types } = await invoke<{
+        source: "local" | "remote";
+        types: string[];
+      }>("device.pasteboardTypes", [], { signal });
+      selected = types.filter((type) => filter(type, source, types));
+      if (selected.length === 0) return [];
+    }
     const items = await invoke<
       {
         representations: { type: string; size: number; data: string | null }[];
       }[]
-    >(
-      "device.pasteboardItems",
-      maximumSize === undefined ? [] : [maximumSize],
-      { signal: signalOf(options) },
-    );
+    >("device.pasteboardItems", [maximumSize ?? null, selected], { signal });
     return items.map(({ representations }) => ({
       representations: representations.map(({ type, size, data }) => ({
         type,

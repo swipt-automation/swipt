@@ -31,7 +31,9 @@ type hidInput interface {
 }
 
 type pasteboardClient interface {
-	Read(ctx context.Context, maximumSize int64) (pasteboard.Snapshot, error)
+	// Types answers a snapshot without data.
+	Types(ctx context.Context) (pasteboard.Snapshot, error)
+	Read(ctx context.Context, selection pasteboard.Selection) (pasteboard.Snapshot, error)
 	Watch(ctx context.Context, changed func(pasteboard.Snapshot)) error
 	Write(ctx context.Context, items []pasteboard.Item, written func(error)) error
 }

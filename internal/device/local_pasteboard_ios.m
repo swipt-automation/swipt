@@ -11,12 +11,12 @@ int64_t swipt_local_pb_change_count(void) {
     return UIPasteboard.generalPasteboard.changeCount;
 }
 
-bool swipt_local_pb_synced(void) {
-    return [UIPasteboard.generalPasteboard itemSetWithPasteboardTypes:@[@"com.apple.is-remote-clipboard"]].count > 0;
-}
-
-void swipt_local_pb_read(int64_t maximum_size, swipt_local_pb_snapshot *out) {
+void swipt_local_pb_read(int64_t maximum_size, char *const *selected_types, ptrdiff_t type_count, swipt_local_pb_snapshot *out) {
     @autoreleasepool {
+        NSMutableSet<NSString *> *selected = type_count < 0 ? nil : [NSMutableSet setWithCapacity:type_count];
+        for (ptrdiff_t index = 0; index < type_count; index++) {
+            [selected addObject:@(selected_types[index])];
+        }
         UIPasteboard *pasteboard = UIPasteboard.generalPasteboard;
         out->change_count = pasteboard.changeCount;
         NSArray<NSArray<NSString *> *> *itemTypes = [pasteboard pasteboardTypesForItemSet:nil];
@@ -33,6 +33,9 @@ void swipt_local_pb_read(int64_t maximum_size, swipt_local_pb_snapshot *out) {
                     swipt_local_pb_representation *representation = &item->representations[typeIndex];
                     representation->type = strdup(types[typeIndex].UTF8String);
                     representation->size = -1;
+                    if (selected != nil && ![selected containsObject:types[typeIndex]]) {
+                        continue;
+                    }
                     NSData *data = [pasteboard dataForPasteboardType:types[typeIndex] inItemSet:itemSet].firstObject;
                     if (![data isKindOfClass:[NSData class]]) {
                         continue;

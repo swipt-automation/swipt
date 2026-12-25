@@ -829,13 +829,22 @@ func (c *conn) backlight(ctx context.Context) (string, error) {
 	return state, nil
 }
 
-func (p *Phone) Clipboard(ctx context.Context, maximumSize int64) (pasteboard.Snapshot, error) {
+func (p *Phone) ClipboardTypes(ctx context.Context) (pasteboard.Snapshot, error) {
 	c, ctx, done, err := p.begin(ctx)
 	if err != nil {
 		return pasteboard.Snapshot{}, err
 	}
 	defer done()
-	snapshot, err := c.pasteboard.Read(ctx, maximumSize)
+	return c.pasteboard.Types(ctx)
+}
+
+func (p *Phone) Clipboard(ctx context.Context, selection pasteboard.Selection) (pasteboard.Snapshot, error) {
+	c, ctx, done, err := p.begin(ctx)
+	if err != nil {
+		return pasteboard.Snapshot{}, err
+	}
+	defer done()
+	snapshot, err := c.pasteboard.Read(ctx, selection)
 	if errors.Is(err, pasteboard.ErrRefused) {
 		return pasteboard.Snapshot{}, E.New("the clipboard holds an item the device does not hand out, such as a copied password")
 	}

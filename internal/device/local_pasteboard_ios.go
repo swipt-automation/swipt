@@ -36,24 +36,43 @@ func (b *iosLocalBackend) NewPasteboard(context.Context) pasteboardClient {
 	return &localPasteboard{observe: b.ObserveNotifications, written: -1}
 }
 
-func (p *localPasteboard) Read(ctx context.Context, maximumSize int64) (pasteboard.Snapshot, error) {
-	if bool(C.swipt_local_pb_synced()) {
+func (p *localPasteboard) Types(context.Context) (pasteboard.Snapshot, error) {
+	return p.types(), nil
+}
+
+func (p *localPasteboard) types() pasteboard.Snapshot {
+	snapshot, _ := p.read(pasteboard.Selection{Types: []string{}})
+	return snapshot
+}
+
+func (p *localPasteboard) Read(ctx context.Context, selection pasteboard.Selection) (pasteboard.Snapshot, error) {
+	if p.types().Synced() {
 		end, err := p.synced.Begin(ctx)
 		if err != nil {
 			return pasteboard.Snapshot{}, err
 		}
 		defer end()
 	}
-	snapshot, _ := p.read(maximumSize)
+	snapshot, _ := p.read(selection)
 	if snapshot.Concealed() {
 		return pasteboard.Snapshot{}, E.Extend(pasteboard.ErrRefused, "the pasteboard holds a concealed item")
 	}
 	return snapshot, nil
 }
 
-func (p *localPasteboard) read(maximumSize int64) (pasteboard.Snapshot, int64) {
+func (p *localPasteboard) read(selection pasteboard.Selection) (pasteboard.Snapshot, int64) {
+	types := common.Map(selection.Types, func(it string) *C.char { return C.CString(it) })
+	defer func() {
+		for _, itemType := range types {
+			C.free(unsafe.Pointer(itemType))
+		}
+	}()
+	count := C.ptrdiff_t(len(types))
+	if selection.Types == nil {
+		count = -1
+	}
 	var out C.swipt_local_pb_snapshot
-	C.swipt_local_pb_read(C.int64_t(maximumSize), &out)
+	C.swipt_local_pb_read(C.int64_t(selection.MaximumSize), unsafe.SliceData(types), count, &out)
 	defer C.swipt_local_pb_items_free(out.items, out.count)
 	items := common.Map(unsafe.Slice(out.items, out.count), func(entry C.swipt_local_pb_item) pasteboard.Item {
 		item := pasteboard.Item{Data: make(map[string][]byte), Sizes: make(map[string]int64)}
@@ -91,12 +110,12 @@ func (p *localPasteboard) Watch(ctx context.Context, changed func(pasteboard.Sna
 			if changeCount == last {
 				continue
 			}
-			if bool(C.swipt_local_pb_synced()) {
+			if p.types().Synced() {
 				last = changeCount
 				continue
 			}
 			var snapshot pasteboard.Snapshot
-			snapshot, last = p.read(math.MaxInt64)
+			snapshot, last = p.read(pasteboard.Selection{MaximumSize: math.MaxInt64})
 			p.access.Lock()
 			own := last == p.written
 			p.access.Unlock()

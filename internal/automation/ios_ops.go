@@ -217,7 +217,7 @@ func deviceClipboard(ctx context.Context, call *operation) (any, error) {
 	if err := call.decode(0); err != nil {
 		return nil, err
 	}
-	snapshot, err := call.phone().Clipboard(ctx, math.MaxInt64)
+	snapshot, err := call.phone().Clipboard(ctx, pasteboard.Selection{MaximumSize: math.MaxInt64, Types: pasteboard.TextTypes})
 	if err != nil {
 		return nil, err
 	}
@@ -253,17 +253,17 @@ type clipboardRepresentation struct {
 }
 
 func deviceClipboardItems(ctx context.Context, call *operation) (any, error) {
-	maximumSize := int64(math.MaxInt64)
-	if err := call.decode(0, &maximumSize); err != nil {
+	selection := pasteboard.Selection{MaximumSize: math.MaxInt64}
+	if err := call.decode(0, &selection.MaximumSize, &selection.Types); err != nil {
 		return nil, err
 	}
-	snapshot, err := call.phone().Clipboard(ctx, maximumSize)
+	snapshot, err := call.phone().Clipboard(ctx, selection)
 	if err != nil {
 		return nil, err
 	}
-	return common.Map(snapshot.Items, func(item pasteboard.Item) clipboardItem {
+	items := common.Map(snapshot.Items, func(item pasteboard.Item) clipboardItem {
 		representations := make([]clipboardRepresentation, 0, len(item.Types))
-		for _, itemType := range item.Types {
+		for _, itemType := range common.Filter(item.Types, selection.Has) {
 			if data, found := item.Data[itemType]; found {
 				key := call.engine.putBlob(data)
 				representations = append(representations, clipboardRepresentation{itemType, int64(len(data)), &key})
@@ -272,7 +272,26 @@ func deviceClipboardItems(ctx context.Context, call *operation) (any, error) {
 			}
 		}
 		return clipboardItem{representations}
-	}), nil
+	})
+	return slices.DeleteFunc(items, func(item clipboardItem) bool { return len(item.Representations) == 0 }), nil
+}
+
+func deviceClipboardTypes(ctx context.Context, call *operation) (any, error) {
+	if err := call.decode(0); err != nil {
+		return nil, err
+	}
+	snapshot, err := call.phone().ClipboardTypes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	source := "local"
+	if snapshot.Synced() {
+		source = "remote"
+	}
+	types := common.Uniq(common.FlatMap(snapshot.Items, func(item pasteboard.Item) []string {
+		return common.Filter(item.Types, pasteboard.Selection{}.Has)
+	}))
+	return map[string]any{"source": source, "types": types}, nil
 }
 
 func deviceSetClipboardItems(ctx context.Context, call *operation) (any, error) {

@@ -1282,10 +1282,19 @@ declare module "@swipt/api/ios/device" {
     readonly items: {
       /**
        * Content that Universal Clipboard synced from another device has only
-       * common text, image and document types.
+       * common text, image and document types. iOS fetches it whole on the first
+       * read of any of its types, and shows an alert when it is larger than 10 KB.
        */
       get(
-        options?: CallOptions & { maximumSize?: number },
+        options?: CallOptions & {
+          maximumSize?: number;
+          /** Chooses the types to read. */
+          filter?: (
+            type: string,
+            source: "local" | "remote",
+            types: readonly string[],
+          ) => boolean;
+        },
       ): Promise<PasteboardItem[]>;
       set(
         items: readonly NewPasteboardItem[],

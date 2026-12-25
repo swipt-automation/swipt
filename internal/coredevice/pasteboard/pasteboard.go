@@ -52,7 +52,7 @@ const (
 )
 
 var (
-	textTypes      = []string{TypeUTF8PlainText, TypePlainText, TypeText}
+	TextTypes      = []string{TypeUTF8PlainText, TypePlainText, TypeText}
 	imageMIMETypes = []struct{ uti, mime string }{
 		{TypePNG, "image/png"},
 		{TypeJPEG, "image/jpeg"},
@@ -127,8 +127,8 @@ type Item struct {
 }
 
 func TextItem(text string) Item {
-	item := Item{Types: textTypes, Data: make(map[string][]byte, len(textTypes))}
-	for _, textType := range textTypes {
+	item := Item{Types: TextTypes, Data: make(map[string][]byte, len(TextTypes))}
+	for _, textType := range TextTypes {
 		item.Data[textType] = []byte(text)
 	}
 	return item
@@ -171,21 +171,30 @@ type source struct {
 
 func (s Snapshot) Text() (string, bool) {
 	for _, item := range s.Items {
-		for _, textType := range textTypes {
+		for _, textType := range TextTypes {
 			data := item.Data[textType]
 			if len(data) == 0 || !utf8.Valid(data) {
 				continue
 			}
 			text := string(data)
-			if strings.Trim(text, "￼ \t\r\n") == "" {
-				if _, _, hasImage := s.Image(); hasImage {
-					return "", false
-				}
+			if strings.Trim(text, "\uFFFC \t\r\n") == "" && (strings.Contains(text, "\uFFFC") || s.hasImage()) {
+				return "", false
 			}
 			return text, true
 		}
 	}
 	return "", false
+}
+
+func (s Snapshot) hasImage() bool {
+	if _, _, ok := s.Image(); ok {
+		return true
+	}
+	return slices.ContainsFunc(s.Items, func(item Item) bool {
+		return slices.ContainsFunc(imageMIMETypes, func(image struct{ uti, mime string }) bool {
+			return slices.Contains(item.Types, image.uti)
+		})
+	})
 }
 
 func (s Snapshot) Image() (imageType string, data []byte, ok bool) {
@@ -248,15 +257,37 @@ func (s Snapshot) Concealed() bool {
 	})
 }
 
-func (c *Client) Read(ctx context.Context, maximumSize int64) (Snapshot, error) {
-	snapshot, err := c.pull(ctx, policyThreshold(maximumSize))
+func (s Snapshot) Synced() bool {
+	return slices.ContainsFunc(s.Items, func(item Item) bool { return slices.Contains(item.Types, typeSynced) })
+}
+
+// Selection chooses what a read fetches. Nil Types choose every type.
+type Selection struct {
+	MaximumSize int64
+	Types       []string
+}
+
+func (s Selection) Has(itemType string) bool {
+	return itemType != typeSynced && (s.Types == nil || slices.Contains(s.Types, itemType))
+}
+
+func (c *Client) Types(ctx context.Context) (Snapshot, error) {
+	snapshot, err := c.pull(ctx, policyAllPromised)
+	if errors.Is(err, ErrRefused) {
+		return Snapshot{Items: []Item{{Types: append([]string{typeSynced}, syncedTypes...)}}}, nil
+	}
+	return snapshot, err
+}
+
+func (c *Client) Read(ctx context.Context, selection Selection) (Snapshot, error) {
+	snapshot, err := c.pull(ctx, policyThreshold(selection.MaximumSize))
 	if errors.Is(err, ErrRefused) {
 		end, waitErr := c.synced.Begin(ctx)
 		if waitErr != nil {
 			return Snapshot{}, waitErr
 		}
 		defer end()
-		return c.readSynced(ctx, maximumSize, err)
+		return c.readSynced(ctx, selection, err)
 	}
 	return snapshot, err
 }
@@ -290,25 +321,18 @@ func (r *SyncedReads) Begin(ctx context.Context) (end func(), err error) {
 
 // dtpasteboardd refuses a PULL of synced content but answers RESOLVE for it,
 // which needs the type and has no way to list the types (iOS 27.4 24D5036l, DDI
-// 27.2.1).
+// 27.2.1). A RESOLVE of any type the content has, typeSynced included, fetches
+// the whole content.
 var syncedTypes = slices.Concat(
 	[]string{"com.apple.flat-rtfd", "public.rtf", "public.html", TypeWebArchive, "public.url"},
-	textTypes,
+	TextTypes,
 	common.Map(imageMIMETypes, func(it struct{ uti, mime string }) string { return it.uti }),
 	[]string{"com.adobe.pdf", "public.vcard"},
 )
 
-func (c *Client) readSynced(ctx context.Context, maximumSize int64, refusal error) (Snapshot, error) {
-	var item Item
+func (c *Client) readSynced(ctx context.Context, selection Selection, refusal error) (Snapshot, error) {
+	item := Item{Types: []string{typeSynced}, Data: make(map[string][]byte), Sizes: make(map[string]int64)}
 	err := c.resolve(ctx, func(resolve resolver) error {
-		marker, synced, err := resolve(typeSynced)
-		if err != nil {
-			return err
-		}
-		if !synced {
-			return refusal
-		}
-		item = Item{Types: []string{typeSynced}, Data: map[string][]byte{typeSynced: marker}, Sizes: make(map[string]int64)}
 		for _, concealedType := range concealedTypes {
 			_, concealed, err := resolve(concealedType)
 			if err != nil {
@@ -318,7 +342,7 @@ func (c *Client) readSynced(ctx context.Context, maximumSize int64, refusal erro
 				return refusal
 			}
 		}
-		for _, syncedType := range syncedTypes {
+		for _, syncedType := range common.Filter(syncedTypes, selection.Has) {
 			data, found, err := resolve(syncedType)
 			if err != nil {
 				return err
@@ -327,7 +351,7 @@ func (c *Client) readSynced(ctx context.Context, maximumSize int64, refusal erro
 				continue
 			}
 			item.Types = append(item.Types, syncedType)
-			if size := int64(len(data)); size > maximumSize {
+			if size := int64(len(data)); size > selection.MaximumSize {
 				item.Sizes[syncedType] = size
 			} else {
 				item.Data[syncedType] = data

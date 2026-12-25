@@ -1,11 +1,10 @@
 #pragma once
 
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 // data is NULL for a representation above the maximum size, and size is -1 for
-// one that UIPasteboard has no data for.
+// one that was not read or that UIPasteboard has no data for.
 typedef struct {
     char *type;
     void *data;
@@ -24,8 +23,8 @@ typedef struct {
 } swipt_local_pb_snapshot;
 
 int64_t swipt_local_pb_change_count(void);
-// Answers from the types alone, without fetching the content.
-bool swipt_local_pb_synced(void);
-void swipt_local_pb_read(int64_t maximum_size, swipt_local_pb_snapshot *out);
+// Reads the data of the given types, or of every type when type_count is
+// negative.
+void swipt_local_pb_read(int64_t maximum_size, char *const *types, ptrdiff_t type_count, swipt_local_pb_snapshot *out);
 int64_t swipt_local_pb_write(const swipt_local_pb_item *items, size_t count);
 void swipt_local_pb_items_free(swipt_local_pb_item *items, size_t count);
