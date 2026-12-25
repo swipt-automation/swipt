@@ -18,7 +18,7 @@ concurrency:
 env:
   PACKAGE_PATHS: >-
     .github/publish_packages.sh api builder cli cmd/swipt cmd/swipt-driver internal go.mod go.sum Swipt/Resources/DeveloperDiskImage
-    :!internal/automation/runtime :!internal/cmd/build_altstore_source :!internal/cmd/build_android_strings :!internal/cmd/build_deb :!internal/cmd/build_libswipt :!internal/cmd/build_material_icons :!internal/cmd/check_cli_strings :!internal/cmd/dev_install :!internal/cmd/format_xcstrings :!internal/cmd/with_toolchain :!*_test.go
+    :!internal/automation/runtime :!internal/cmd/build_android_strings :!internal/cmd/build_deb :!internal/cmd/build_libswipt :!internal/cmd/build_material_icons :!internal/cmd/check_cli_strings :!internal/cmd/dev_install :!internal/cmd/format_xcstrings :!internal/cmd/with_toolchain :!*_test.go
 
 jobs:
   calculate_version:
@@ -244,7 +244,7 @@ jobs:
           key: swift-ios-${{ steps.xcode.outputs.build }}-${{ hashFiles('Swipt/**', 'Swipt.xcodeproj/**', 'bun.lock', 'internal/automation/runtime/patches/**', 'internal/automation/runtime/modules/**', 'Frameworks/LibSwipt.xcframework/ios-arm64/LibSwipt.framework/Headers/**', 'Frameworks/LibSwipt.xcframework/ios-arm64/LibSwipt.framework/Modules/**') }}
           restore-keys: swift-ios-${{ steps.xcode.outputs.build }}-
       - name: Build
-        run: make archive_ios_ipa altstore_icon
+        run: make archive_ios_ipa icon
         env:
           XCODEBUILD_FLAGS: -clonedSourcePackagesDirPath ${{ runner.temp }}/SourcePackages SWIPT_VERSION=${{ needs.calculate_version.outputs.version }} SWIPT_BUILD=${{ needs.calculate_version.outputs.build_number }} COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/CompilationCache COMPILATION_CACHE_LIMIT_SIZE=2G
       - name: Package dSYMs
@@ -255,11 +255,12 @@ jobs:
           name: Swipt-iOS-IPA
           path: |-
             build/Swipt.ipa
+            build/Swipt.tipa
             build/Swipt-iphoneos-arm64.deb
             build/Swipt-iphoneos-arm64e.deb
             build/Swipt-iOS.dSYMs.zip
             build/metadata.json
-            build/altstore
+            build/icon.png
           if-no-files-found: error
   build_android_library:
     name: Build Android library
@@ -580,13 +581,6 @@ jobs:
           pattern: Swipt-*
           merge-multiple: true
           path: build
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: Build AltStore source
-        run: go run ./internal/cmd/build_altstore_source
       - name: Publish
         run: |-
           source .github/github.sh
@@ -595,7 +589,7 @@ jobs:
           else
             NOTES=$(git log --format='* %s')
           fi
-          ASSETS=(build/Swipt.ipa build/Swipt-iphoneos-arm64.deb build/Swipt-iphoneos-arm64e.deb build/Swipt-iOS.dSYMs.zip build/metadata.json build/altstore/altstore.json build/altstore/icon.png)
+          ASSETS=(build/Swipt.ipa build/Swipt.tipa build/Swipt-iphoneos-arm64.deb build/Swipt-iphoneos-arm64e.deb build/Swipt-iOS.dSYMs.zip build/metadata.json build/icon.png)
           if [ -f build/Swipt.apk ]; then
             ASSETS+=(build/Swipt.apk)
           fi
@@ -812,8 +806,7 @@ jobs:
           plutil -replace SwiptChannel -string stable build/Payload/Swipt.app/Info.plist
           (cd build && zip -q Swipt.ipa Payload/Swipt.app/Info.plist)
           go run ./internal/cmd/build_deb
-          go run ./internal/cmd/build_altstore_source -tag "$TAG"
-          ASSETS=(build/Swipt.ipa build/Swipt-iphoneos-arm64.deb build/Swipt-iphoneos-arm64e.deb build/Swipt-iOS.dSYMs.zip build/metadata.json build/icon.png build/altstore/altstore.json)
+          ASSETS=(build/Swipt.ipa build/Swipt.tipa build/Swipt-iphoneos-arm64.deb build/Swipt-iphoneos-arm64e.deb build/Swipt-iOS.dSYMs.zip build/metadata.json build/icon.png)
           if [ -f build/Swipt.apk ]; then
             ASSETS+=(build/Swipt.apk)
           fi

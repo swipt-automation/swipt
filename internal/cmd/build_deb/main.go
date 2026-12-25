@@ -30,6 +30,7 @@ const (
 	appPath          = "build/Payload/Swipt.app"
 	entitlementsPath = "Swipt/Jailbreak.entitlements"
 	metadataPath     = "build/metadata.json"
+	tipaPath         = "build/Swipt.tipa"
 	maintainer       = "nekohasekai <i@sekai.icu>"
 )
 
@@ -61,19 +62,19 @@ type debPackage struct {
 }
 
 func main() {
-	err := buildDebs()
+	err := buildPackages()
 	if err != nil {
 		log.Fatal(err)
 	}
 }
 
-func buildDebs() error {
+func buildPackages() error {
 	tempDir, err := os.MkdirTemp("", "swipt-deb-*")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(tempDir)
-	app := filepath.Join(tempDir, "Swipt.app")
+	app := filepath.Join(tempDir, "Payload", "Swipt.app")
 	err = os.CopyFS(app, os.DirFS(appPath))
 	if err != nil {
 		return E.Cause(err, "copy ", appPath)
@@ -108,15 +109,7 @@ func buildDebs() error {
 			"UNSettingNotificationCenter": true,
 		},
 	}
-	content, err = plist.Marshal(info, plist.BinaryFormat)
-	if err != nil {
-		return err
-	}
-	err = os.WriteFile(infoPath, content, 0o644)
-	if err != nil {
-		return err
-	}
-	err = codesignApp(app)
+	err = signApp(app, info)
 	if err != nil {
 		return err
 	}
@@ -141,6 +134,17 @@ func buildDebs() error {
 		}
 		result.Packages = append(result.Packages, pkg)
 	}
+	// TrollApps compares only CFBundleShortVersionString against version and ignores CFBundleVersion
+	// (TrollApps 59c3fc2, RepoManager.swift:349-360, Apps.swift:47-50).
+	info["CFBundleShortVersionString"] = shortVersion + "." + bundleVersion
+	err = signApp(app, info)
+	if err != nil {
+		return err
+	}
+	err = writeTIPA(tempDir)
+	if err != nil {
+		return E.Cause(err, "write ", tipaPath)
+	}
 	output, err := json.MarshalIndent(result, "", "  ")
 	if err != nil {
 		return err
@@ -148,7 +152,15 @@ func buildDebs() error {
 	return os.WriteFile(metadataPath, append(output, '\n'), 0o644)
 }
 
-func codesignApp(app string) error {
+func signApp(app string, info map[string]any) error {
+	content, err := plist.Marshal(info, plist.BinaryFormat)
+	if err != nil {
+		return err
+	}
+	err = os.WriteFile(filepath.Join(app, "Info.plist"), content, 0o644)
+	if err != nil {
+		return err
+	}
 	frameworks, err := filepath.Glob(filepath.Join(app, "Frameworks", "*"))
 	if err != nil {
 		return err
@@ -163,6 +175,22 @@ func codesignApp(app string) error {
 		}
 	}
 	return nil
+}
+
+func writeTIPA(payloadParent string) error {
+	outputPath, err := filepath.Abs(tipaPath)
+	if err != nil {
+		return err
+	}
+	err = os.RemoveAll(outputPath)
+	if err != nil {
+		return err
+	}
+	command := exec.Command("/usr/bin/zip", "-qry", outputPath, "Payload")
+	command.Dir = payloadParent
+	command.Stdout = os.Stdout
+	command.Stderr = os.Stderr
+	return command.Run()
 }
 
 func writeDeb(app string, info map[string]any, version string, target debTarget, modTime time.Time, outputPath string) (debPackage, error) {

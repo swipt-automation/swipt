@@ -23,45 +23,6 @@ permissions:
 jobs:
   update:
     name: Update
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout packages
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
-        with:
-          repository: swipt-automation/swipt-packages
-          ssh-key: ${{ secrets.PACKAGES_DEPLOY_KEY }}
-      - name: Sync releases
-        run: |-
-          set -euo pipefail
-          PROJECT=${GITHUB_REPOSITORY#*/}
-          DEST="sources/$PROJECT"
-          rm -rf "$DEST"
-          mkdir -p "$DEST"
-
-          RELEASES=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -s 'add | map(select(.draft | not))')
-          curl -fsSL --retry 3 "$(jq -r 'first(.[].assets[] | select(.name == "icon.png")).browser_download_url' <<< "$RELEASES")" -o "$DEST/icon.png"
-          while IFS=$'\t' read -r TAG PRERELEASE META_URL; do
-            curl -fsSL --retry 3 "$META_URL" | jq \
-              --arg repo "$GITHUB_REPOSITORY" \
-              --arg tag "$TAG" \
-              --argjson prerelease "$PRERELEASE" \
-              '{
-                repository: $repo,
-                tag: $tag,
-                prerelease: $prerelease,
-                packages: .packages
-              }' > "$DEST/$TAG.json"
-          done < <(jq -r '.[] | [.tag_name, .prerelease, (.assets[] | select(.name == "metadata.json")).browser_download_url] | @tsv' <<< "$RELEASES")
-
-          git add -A "$DEST"
-          git diff --cached --quiet && exit 0
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update $PROJECT"
-          for _ in 1 2 3; do
-            git push origin HEAD:main && exit 0
-            git pull --rebase origin main
-          done
-          exit 1
-        env:
-          GH_TOKEN: ${{ github.token }}
+    uses: swipt-automation/swipt-packages/.github/workflows/sync.yml@main
+    secrets:
+      PACKAGES_DEPLOY_KEY: ${{ secrets.PACKAGES_DEPLOY_KEY }}
