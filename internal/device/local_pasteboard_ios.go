@@ -93,7 +93,7 @@ func (p *localPasteboard) Watch(ctx context.Context, changed func(pasteboard.Sna
 			p.access.Lock()
 			own := last == p.written
 			p.access.Unlock()
-			if !own && !snapshot.Empty() && !snapshot.Concealed() {
+			if !own && !snapshot.Empty() && !snapshot.Concealed() && !snapshot.Synced() {
 				changed(snapshot)
 			}
 		case err := <-observed:

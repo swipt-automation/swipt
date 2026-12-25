@@ -75,7 +75,7 @@ func (c *Client) watch(ctx context.Context, conn *rsd.PlistConn, last *change, r
 }
 
 func (c *Client) check(ctx context.Context, last *change, changed func(Snapshot)) {
-	snapshot, err := c.Read(ctx)
+	snapshot, err := c.readLocal(ctx)
 	if errors.Is(err, ErrRefused) {
 		c.logger.Debug("the device refused to share a pasteboard change")
 		return

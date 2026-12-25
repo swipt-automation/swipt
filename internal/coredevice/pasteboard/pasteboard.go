@@ -9,6 +9,7 @@ package pasteboard
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -45,6 +46,8 @@ const (
 	TypeGIF           = "com.compuserve.gif"
 	TypeWebP          = "org.webmproject.webp"
 	TypeWebArchive    = "com.apple.webarchive"
+
+	typeSynced = "com.apple.is-remote-clipboard"
 )
 
 var (
@@ -64,8 +67,8 @@ var (
 	// 0x583860 and 0x583818; CoreDeviceUtilities 651.13.2, DDI 27A9266e, UUID
 	// 93303947-1F03-3EF7-8EB1-2AF348389899, sub_2d1874 0x2d1874..0x2d1894,
 	// sub_2d1ae0 0x2d1ae0..0x2d1b00, string tables 0x5030e0 and 0x503098),
-	// except com.apple.is-remote-clipboard. That type marks ordinary content
-	// synced from another device and is only restricted from CoreDevice PULL.
+	// except com.apple.is-remote-clipboard, which marks ordinary content synced
+	// from another device.
 	concealedTypes = []string{
 		"org.nspasteboard.ConcealedType",
 		"org.nspasteboard.TransientType",
@@ -227,8 +230,126 @@ func (s Snapshot) Concealed() bool {
 	})
 }
 
+// Synced reports whether the content came from another device through Universal
+// Clipboard.
+func (s Snapshot) Synced() bool {
+	return slices.ContainsFunc(s.Items, func(item Item) bool { return slices.Contains(item.Types, typeSynced) })
+}
+
 func (c *Client) Read(ctx context.Context) (Snapshot, error) {
-	return c.pull(ctx, policyPromiseSecondary)
+	snapshot, err := c.readLocal(ctx)
+	if errors.Is(err, ErrRefused) {
+		return c.readSynced(ctx, err)
+	}
+	return snapshot, err
+}
+
+// promiseSecondary includes the data of only the first type of an item (iOS
+// 27.4 24D5036l, DDI 27.2.1).
+func (c *Client) readLocal(ctx context.Context) (Snapshot, error) {
+	snapshot, err := c.pull(ctx, policyPromiseSecondary)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	for index, item := range snapshot.Items {
+		promised := common.Filter(textTypes, func(it string) bool { return slices.Contains(item.Types, it) })
+		if len(promised) == 0 || common.Any(promised, func(it string) bool { return item.Data[it] != nil }) {
+			continue
+		}
+		err = c.resolve(ctx, func(resolve resolver) error {
+			data, found, err := resolve(index, promised[0])
+			if found {
+				if item.Data == nil {
+					item.Data = make(map[string][]byte)
+				}
+				item.Data[promised[0]] = data
+				snapshot.Items[index] = item
+			}
+			return err
+		})
+		if err != nil {
+			return Snapshot{}, err
+		}
+	}
+	return snapshot, nil
+}
+
+// dtpasteboardd refuses a PULL of synced content but answers RESOLVE for it
+// (iOS 27.4 24D5036l, DDI 27.2.1).
+func (c *Client) readSynced(ctx context.Context, refusal error) (Snapshot, error) {
+	item := Item{Data: make(map[string][]byte)}
+	err := c.resolve(ctx, func(resolve resolver) error {
+		_, synced, err := resolve(0, typeSynced)
+		if err != nil {
+			return err
+		}
+		if !synced {
+			return refusal
+		}
+		item.Types = append(item.Types, typeSynced)
+		for _, concealedType := range concealedTypes {
+			_, concealed, err := resolve(0, concealedType)
+			if err != nil {
+				return err
+			}
+			if concealed {
+				return refusal
+			}
+		}
+		for _, textType := range textTypes {
+			data, found, err := resolve(0, textType)
+			if err != nil {
+				return err
+			}
+			if found {
+				item.Types = append(item.Types, textType)
+				item.Data[textType] = data
+				return nil
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return Snapshot{Items: []Item{item}}, nil
+}
+
+type resolver func(index int, itemType string) (data []byte, found bool, err error)
+
+func (c *Client) resolve(ctx context.Context, use func(resolve resolver) error) error {
+	ctx, cancel := c.operationContext(ctx)
+	defer cancel()
+	conn, err := c.device.DialXPC(ctx, service)
+	if err != nil {
+		if ctx.Err() != nil {
+			err = context.Cause(ctx)
+		}
+		return E.Cause(err, "pasteboard")
+	}
+	defer conn.Close()
+	return use(func(index int, itemType string) ([]byte, bool, error) {
+		reply, err := conn.Request(ctx, map[string]any{
+			"command":        "RESOLVE",
+			"pasteboardName": general,
+			"itemIndex":      int64(index),
+			"type":           itemType,
+		})
+		if err != nil {
+			if ctx.Err() != nil {
+				err = context.Cause(ctx)
+			}
+			return nil, false, E.Cause(err, "pasteboard: RESOLVE")
+		}
+		if failure, failed := reply["error"]; failed {
+			if refusal, _ := failure.(map[string]any); fmt.Sprint(refusal["code"]) == typeNotFound {
+				return nil, false, nil
+			}
+			return nil, false, refused(failure)
+		}
+		data, _ := reply["data"].([]byte)
+		return data, true, nil
+	})
 }
 
 func (c *Client) pull(ctx context.Context, policy map[string]any) (Snapshot, error) {
@@ -361,14 +482,22 @@ func (c *Client) isOwn(snapshot Snapshot) bool {
 // 0x2bfdb4..0x2c0050).
 var ErrRefused = E.New("pasteboard: the device refused the request")
 
-func snapshotReply(reply map[string]any, replyCommand string) (Snapshot, error) {
-	if refusal, refused := reply["error"]; refused {
-		if archive, isArchive := refusal.([]byte); isArchive {
-			if decoded, err := dtx.UnmarshalArchive(archive); err == nil {
-				refusal = decoded
-			}
+// dtpasteboardd answers RESOLVE with this CoreDeviceError code when the item
+// lacks the type (iOS 27.4 24D5036l, DDI 27.2.1).
+const typeNotFound = "26003"
+
+func refused(refusal any) error {
+	if archive, isArchive := refusal.([]byte); isArchive {
+		if decoded, err := dtx.UnmarshalArchive(archive); err == nil {
+			refusal = decoded
 		}
-		return Snapshot{}, E.Extend(ErrRefused, fmt.Sprint(refusal))
+	}
+	return E.Extend(ErrRefused, fmt.Sprint(refusal))
+}
+
+func snapshotReply(reply map[string]any, replyCommand string) (Snapshot, error) {
+	if refusal, failed := reply["error"]; failed {
+		return Snapshot{}, refused(refusal)
 	}
 	if command, _ := reply["command"].(string); command != replyCommand {
 		return Snapshot{}, E.New("pasteboard: got ", strconv.Quote(command), ", want ", replyCommand)
