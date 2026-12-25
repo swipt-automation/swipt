@@ -35088,7 +35088,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 iOS 27 以前的设备上，Swipt 无法提供自助配对，您需要一台电脑来获取配对文件。"
+            "value" : "在 iOS 27 以前的设备上，Swipt 无法提供自助配对，你需要一台电脑来获取配对文件。"
           }
         },
         "zh-Hant" : {
