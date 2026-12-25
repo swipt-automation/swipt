@@ -48,16 +48,22 @@ wait_for_package() {
 
 publish_package() {
   local package=$1
+  local tag=$2
   cp LICENSE "$package/"
   local name
   name=$(node -p "require('./$package/package.json').name")
   if npm view "$name@$VERSION" version > /dev/null 2>&1; then
     echo "$name@$VERSION is already published"
-    npm dist-tag add "$name@$VERSION" "$TAG"
   else
-    npm publish "./$package" --tag "$TAG"
+    npm publish "./$package" --tag "$tag"
     wait_for_package "$name" "$VERSION"
   fi
+}
+
+tag_package() {
+  local name
+  name=$(node -p "require('./$1/package.json').name")
+  npm dist-tag add "$name@$VERSION" "$TAG"
   if [ "$TAG" != latest ]; then
     case "$(npm view "$name@latest" version 2> /dev/null || true)" in
       *-*) npm dist-tag add "$name@$VERSION" latest ;;
@@ -77,12 +83,20 @@ pids=()
 pids+=($!)
 
 for package in api builder "${TARGETS[@]/#/build/driver/}"; do
-  publish_package "$package" &
+  (
+    publish_package "$package" "$TAG"
+    tag_package "$package"
+  ) &
   pids+=($!)
 done
+
+# npm proceeds without an optional dependency it cannot find, so the CLI gets its tag after its drivers
+# (https://docs.npmjs.com/cli/v11/configuring-npm/package-json#optionaldependencies).
+publish_package cli pending &
+pids+=($!)
 
 for pid in "${pids[@]}"; do
   wait "$pid"
 done
 
-publish_package cli
+tag_package cli
