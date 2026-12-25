@@ -63,7 +63,9 @@ var (
 	// 0x2e1280..0x2e12a0, sub_2e14ec 0x2e14ec..0x2e150c, string tables
 	// 0x583860 and 0x583818; CoreDeviceUtilities 651.13.2, DDI 27A9266e, UUID
 	// 93303947-1F03-3EF7-8EB1-2AF348389899, sub_2d1874 0x2d1874..0x2d1894,
-	// sub_2d1ae0 0x2d1ae0..0x2d1b00, string tables 0x5030e0 and 0x503098).
+	// sub_2d1ae0 0x2d1ae0..0x2d1b00, string tables 0x5030e0 and 0x503098),
+	// except com.apple.is-remote-clipboard. That type marks ordinary content
+	// synced from another device and is only restricted from CoreDevice PULL.
 	concealedTypes = []string{
 		"org.nspasteboard.ConcealedType",
 		"org.nspasteboard.TransientType",
@@ -72,7 +74,6 @@ var (
 		"com.agilebits.onepassword",
 		"com.typeit4me.clipping",
 		"Pasteboard generator type",
-		"com.apple.is-remote-clipboard",
 	}
 )
 
