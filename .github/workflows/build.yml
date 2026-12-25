@@ -96,7 +96,7 @@ jobs:
   build_apple_library:
     name: Build Apple library
     if: needs.calculate_version.outputs.app_changed == 'true'
-    runs-on: xcode-27
+    runs-on: macos-latest
     needs:
       - calculate_version
     steps:
@@ -112,9 +112,11 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
         with:
           fetch-depth: 1
-      - name: Select Xcode
+      - name: Setup Xcode
         if: steps.library.outputs.cache-hit != 'true'
-        run: .github/select_xcode.sh
+        uses: nekohasekai/setup-xcode-action@v1
+        with:
+          session: ${{ secrets.APPLE_SESSION }}
       - name: Get Go version
         id: go
         if: steps.library.outputs.cache-hit != 'true'
@@ -150,7 +152,7 @@ jobs:
         run: go run ./internal/cmd/build_libswipt -target ios/arm64
   build_ios_ipa:
     name: Build iOS (IPA)
-    runs-on: xcode-27
+    runs-on: macos-latest
     needs:
       - calculate_version
       - build_apple_library
@@ -160,8 +162,11 @@ jobs:
         with:
           fetch-depth: 1
           submodules: true
-      - name: Select Xcode
-        run: .github/select_xcode.sh
+      - name: Setup Xcode
+        id: xcode
+        uses: nekohasekai/setup-xcode-action@v1
+        with:
+          session: ${{ secrets.APPLE_SESSION }}
       - name: Restore library
         uses: actions/cache/restore@v4
         with:
@@ -197,9 +202,6 @@ jobs:
           path: ~/go/pkg/mod
           key: go-mod-${{ hashFiles('go.sum') }}
           restore-keys: go-mod-
-      - name: Get Xcode version
-        id: xcode
-        run: echo "build=$(xcodebuild -version | tail -1 | cut -d ' ' -f 3)" >> "$GITHUB_OUTPUT"
       - name: Cache React Native artifacts
         uses: actions/cache@v4
         with:
@@ -440,9 +442,6 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
         with:
           fetch-depth: 1
-      - name: Select Xcode
-        if: ${{ startsWith(matrix.target, 'darwin-') }}
-        run: .github/select_xcode.sh
       - name: Get Go version
         id: go
         run: |-
