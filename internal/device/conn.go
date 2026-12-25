@@ -77,6 +77,10 @@ func (c *conn) operation(ctx context.Context) (context.Context, context.CancelFu
 	}
 }
 
+func (c *conn) dropped() bool {
+	return c.ctx.Err() != nil || c.backend.Closed()
+}
+
 func (c *conn) close() {
 	<-c.ax.done
 	c.front.close()

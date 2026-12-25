@@ -38,12 +38,11 @@ func (p *Phone) WatchDarwinNotifications(ctx context.Context, names []string, em
 			return err
 		}
 		err = c.darwin.watchNames(operation, key, names, emit)
-		dropped := operation.Err() != nil
 		done()
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if !dropped {
+		if !c.dropped() {
 			return err
 		}
 	}

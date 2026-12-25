@@ -67,12 +67,11 @@ func (p *Phone) WatchResourceUsage(
 			return err
 		}
 		err = c.watchUsage(operation, interval, processAttributes, systemAttributes, emit)
-		dropped := operation.Err() != nil
 		done()
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if !dropped {
+		if !c.dropped() {
 			return err
 		}
 	}

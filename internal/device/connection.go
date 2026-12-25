@@ -295,7 +295,7 @@ func (s *Connection) waitConn(ctx context.Context, persistent bool) (*conn, erro
 		var err error
 		s.access.Lock()
 		c, wake := s.attached, s.deviceWake
-		if c != nil && (c.ctx.Err() != nil || c.backend.Closed()) {
+		if c != nil && c.dropped() {
 			c = nil
 		}
 		switch {
