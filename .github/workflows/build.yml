@@ -559,13 +559,17 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
   publish_nightly:
     name: Publish nightly
-    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.calculate_version.outputs.app_changed == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' && !cancelled() && !failure() && !contains(needs.*.result, 'cancelled')
+      && needs.calculate_version.outputs.app_changed == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     needs:
       - calculate_version
+      - build_apple_library
       - build_ios_ipa
+      - build_android_library
       - build_android
       - build_driver
     steps:
@@ -618,7 +622,9 @@ jobs:
       PACKAGES_DEPLOY_KEY: ${{ secrets.PACKAGES_DEPLOY_KEY }}
   move_nightly:
     name: Move nightly
-    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.calculate_version.outputs.app_changed == 'false'
+    if: >-
+      github.ref == 'refs/heads/main' && !cancelled() && !failure() && !contains(needs.*.result, 'cancelled')
+      && needs.calculate_version.outputs.app_changed == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: write
