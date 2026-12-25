@@ -1,9 +1,6 @@
 name: Build
 
 on:
-  push:
-    branches:
-      - main
   release:
     types:
       - published
@@ -58,7 +55,7 @@ jobs:
           if retry git fetch --depth=1 origin tag nightly; then
             PREVIOUS=$(git tag -l --format='%(contents:subject)' nightly)
             RELEASED=$(curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/nightly/metadata.json" | jq -r '"\(.version) \(.build)"' || true)
-            if [ "$GITHUB_EVENT_NAME" = push ] && [ "$RELEASED" = "$VERSION $PREVIOUS" ] \
+            if [ "$RELEASED" = "$VERSION $PREVIOUS" ] \
               && { [ "$ANDROID" != true ] || curl -fsSI --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/nightly/Swipt.apk" > /dev/null 2>&1; } \
               && git diff --quiet 'nightly^{commit}' HEAD -- . \
                 ':!.github' ':!builder' ':!cli' ':!cmd' ':!dev' ':!internal/cli' ':!internal/cmd/build_android_strings' ':!internal/cmd/build_driver' ':!internal/cmd/build_material_icons' ':!internal/cmd/check_cli_strings' ':!internal/cmd/dev_install' ':!internal/cmd/format_xcstrings' ':!internal/cmd/with_toolchain' ':!*.md' ':!LICENSE' ':!.gitignore' ':!.golangci.yml' ':!.prettierignore' ':!*_test.go'; then
@@ -69,7 +66,7 @@ jobs:
           PACKAGES_CHANGED=true
           NIGHTLY=$(npm view @swipt/api@nightly version 2> /dev/null || true)
           PUBLISHED=$(npm view @swipt/api@nightly gitHead 2> /dev/null || true)
-          if [ "$GITHUB_EVENT_NAME" = push ] && [[ "$NIGHTLY" == "$VERSION-nightly."* ]] && [ -n "$PUBLISHED" ] && git fetch --depth=1 origin "$PUBLISHED" 2> /dev/null \
+          if [[ "$NIGHTLY" == "$VERSION-nightly."* ]] && [ -n "$PUBLISHED" ] && git fetch --depth=1 origin "$PUBLISHED" 2> /dev/null \
             && git diff --quiet "$PUBLISHED" HEAD -- "${PACKAGE_PATHS[@]}" && git diff --quiet 'nightly^{commit}' HEAD -- "${PACKAGE_PATHS[@]}"; then
             PACKAGES_CHANGED=false
           fi
