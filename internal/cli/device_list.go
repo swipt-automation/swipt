@@ -99,7 +99,7 @@ func (l *deviceListing) handle(msg tea.Msg) {
 		found := publishedService(msg)
 		if found.authenticates {
 			for _, rawURL := range l.stored {
-				if endpoint, err := parseEndpointURL(rawURL); err == nil && endpoint.url == found.url {
+				if endpoint, err := parseEndpointURL(rawURL); err == nil && strings.EqualFold(endpoint.url, found.url) {
 					return
 				}
 			}
