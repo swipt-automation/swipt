@@ -15,8 +15,8 @@ import (
 	"unsafe"
 
 	"github.com/sagernet/sing/common"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/display"
 )
 
 func LocalAvailable() bool {

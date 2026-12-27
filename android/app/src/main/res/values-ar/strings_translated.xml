@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">تطبيق Shizuku لا يعمل</string>
     <string name="privilege_shizuku_not_allowed">لا يُسمح لتطبيق Swipt باستخدام Shizuku</string>
     <string name="privilege_shizuku_root">يعمل Shizuku بصلاحيات الجذر (root)</string>
-    <string name="privilege_root_denied">تم رفض منح Swipt صلاحيات root</string>
+    <string name="privilege_root_not_granted">ليس لدى Swipt صلاحيات root</string>
     <string name="privilege_exited">توقفت خدمة الجهاز</string>
     <string name="privilege_open_shizuku">فتح Shizuku</string>
     <string name="privilege_get_shizuku">الحصول على Shizuku</string>

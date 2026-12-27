@@ -79,10 +79,6 @@ func buildPackages() error {
 	if err != nil {
 		return E.Cause(err, "copy ", appPath)
 	}
-	err = os.RemoveAll(filepath.Join(app, "DeveloperDiskImage"))
-	if err != nil {
-		return E.Cause(err, "remove DeveloperDiskImage")
-	}
 	infoPath := filepath.Join(app, "Info.plist")
 	content, err := os.ReadFile(infoPath)
 	if err != nil {

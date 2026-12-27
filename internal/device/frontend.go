@@ -56,7 +56,7 @@ func (s *Connection) SetScreenSharing(options *ScreenSharingOptions) error {
 			}
 		}
 		rfbOptions := options.RFB
-		rfbOptions.Name = *s.name.Load()
+		rfbOptions.Name = s.Name()
 		rfbOptions.Media.ListenUDP = func(port uint16) (*net.UDPConn, error) {
 			return net.ListenUDP("udp", &net.UDPAddr{IP: ip, Port: int(port)})
 		}

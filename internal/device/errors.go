@@ -6,15 +6,14 @@ import (
 	"net"
 
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
-	"github.com/swipt-automation/swipt/internal/coredevice/imagemounter"
-	"github.com/swipt-automation/swipt/internal/coredevice/pairing"
-	"github.com/swipt-automation/swipt/internal/coredevice/rsd"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/display"
+	"github.com/swipt-automation/libcoredevice/imagemounter"
+	"github.com/swipt-automation/libcoredevice/pairing"
 )
 
 var (
-	ErrLocked  = rsd.ErrLocked
+	ErrLocked  = coredevice.ErrLocked
 	ErrStalled = E.New("the device's accessibility service stopped answering")
 )
 
@@ -84,14 +83,18 @@ func ProblemOf(err error) Problem {
 	if problemError, ok := errors.AsType[*Error](err); ok {
 		return problemError.Problem
 	}
-	_, rejected := errors.AsType[*pairing.PairingRejectedError](err)
+	_, rejected := errors.AsType[*pairing.RejectedError](err)
 	switch {
 	case errors.Is(err, coredevice.ErrLoopbackAddress):
 		return ProblemLoopbackAddress
-	case errors.Is(err, pairing.ErrPairVerifyFailed), rejected:
+	case errors.Is(err, pairing.ErrVerifyFailed), rejected:
 		return ProblemPairingRejected
 	case errors.Is(err, imagemounter.ErrDeveloperModeOff):
 		return ProblemDeveloperModeOff
+	case errors.Is(err, imagemounter.ErrNoImage):
+		return ProblemNoDiskImage
+	case errors.Is(err, imagemounter.ErrMountFailed):
+		return ProblemDiskImage
 	case display.IsMediaInUse(err):
 		return ProblemScreenInUse
 	case display.IsUnsupported(err):

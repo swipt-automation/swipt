@@ -67,10 +67,6 @@
         "description": "Dodaj urządzenie na podstawie adresu URL; konieczne, gdy urządzenie jest zdalne lub wymaga tokenu"
       },
       "description": "Zarządzaj urządzeniami i odczytuj ich dzienniki",
-      "jit": {
-        "description": "Włącz JIT dla uruchomionej aplikacji",
-        "enabled": "JIT włączony dla {{bundleId}}"
-      },
       "list": {
         "all": "wyświetl też urządzenia offline",
         "description": "Wyświetl listę urządzeń, dodając te znalezione w sieci lokalnej"
@@ -284,7 +280,6 @@
     "nightly": "użyj kompilacji nightly",
     "noSetup": "nie konfiguruj aplikacji Swipt i nie publikuj jej API",
     "noSetupAPI": "nie publikuj API w sieci lokalnej",
-    "noSetupPair": "nie paruj aplikacji Swipt w systemie iOS",
     "passcodeType": "pin (4 lub 6 cyfr, domyślnie), numeric lub alphanumeric",
     "sideloadPasscodeType": "pin (domyślnie), numeric lub alphanumeric w iOS; pin, pattern, password lub none w Androidzie",
     "team": "ID zespołu Apple; wymagane w systemie iOS, jeśli jest ich więcej niż jeden"
@@ -420,6 +415,7 @@
     "looking": "wyszukiwanie aplikacji Swipt na urządzeniach",
     "needsMacOS": "Instalowanie lub uaktualnianie aplikacji Swipt w systemie iOS wymaga systemu macOS; zainstaluj ją z Maca, a następnie skonfiguruj tutaj za pomocą \"swipt sideload setup\".",
     "needsPrivilege": "Skonfiguruj Shizuku lub dostęp root w aplikacji Swipt na urządzeniu {{device}}, aby dokończyć uruchamianie.",
+    "needsSwipDebug": "Dokończ konfigurowanie aplikacji SwipDebug w aplikacji Swipt na urządzeniu {{device}}.",
     "noAccount": "Xcode nie ma żadnego konta; zaloguj się w {{accounts}} lub wybierz zespół za pomocą --team ID",
     "noAccountForTeam": "Xcode nie ma konta zespołu {{team}}; zaloguj się na konto Apple tego zespołu w {{accounts}}.",
     "noCertificate": "Xcode nie ma certyfikatu deweloperskiego; dodaj go w {{accounts}} › Manage Certificates lub wybierz zespół za pomocą --team ID",
@@ -433,9 +429,6 @@
     "notInstalledHint": "Aplikacja Swipt nie jest zainstalowana na urządzeniu {{device}}; zainstaluj ją za pomocą \"swipt sideload install\".",
     "notOnNetwork": "Nie znaleziono urządzenia {{device}} w sieci lokalnej; adresy URL jego API znajdziesz w Swipt › Deweloper › Sieć lokalna.",
     "opening": "otwieranie aplikacji Swipt na urządzeniu {{device}}",
-    "openingSettings": "otwieranie Ustawień na urządzeniu {{device}}",
-    "opensAfterUnlock": "Aplikacja otworzy się po odblokowaniu urządzenia {{device}}.",
-    "pairingFailed": "Parowanie nie powiodło się, więc aplikacja Swipt sparuje się zamiast tego w Ustawieniach: {{error}}",
     "preparingDiskImage": "przygotowywanie obrazu dysku dewelopera na urządzeniu {{device}}",
     "preparingSigning": "przygotowywanie podpisywania aplikacji Swipt z zespołem {{team}} za pomocą Xcode",
     "removed": "usunięto {{build}} z urządzenia {{device}}",
@@ -449,7 +442,6 @@
     "trusting": "oznaczanie dewelopera {{developer}} jako zaufanego w Ustawieniach",
     "unlockPrompt": "Odblokuj urządzenie, aby kontynuować.",
     "unlocking": "odblokowywanie urządzenia",
-    "untrusted": "Deweloper aplikacji nie jest jeszcze zaufany; zaufaj mu na stronie Ustawień otwartej na urządzeniu {{device}}, a następnie otwórz aplikację Swipt.",
     "upToDate": "{{build}} na urządzeniu {{device}} to już {{release}}.",
     "updated": "Uaktualniono {{build}} na urządzeniu {{device}}.",
     "waiting": "oczekiwanie na urządzenie {{device}}",

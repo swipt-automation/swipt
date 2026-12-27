@@ -33,16 +33,20 @@ func IsJailbroken() bool {
 }
 
 type PlatformOptions struct {
-	SwipletDirectory      string
-	SwipletCacheDirectory string
-	Languages             StringIterator
-	OSVersion             string
-	AppBundleID           string
-	AppVersion            string
-	AppBuild              string
+	DeviceName                string
+	DeferAccessibilityRestart bool
+	SwipletDirectory          string
+	SwipletCacheDirectory     string
+	Languages                 StringIterator
+	OSVersion                 string
+	AppBundleID               string
+	AppVersion                string
+	AppBuild                  string
 }
 
 type PlatformHandler interface {
+	ConnectDevice() (int32, error)
+	BacklightState() int32
 	OnDialog(dialogID int64, request string)
 	OnDialogWithdrawn(dialogID int64)
 	OnBackdrop(image []byte)
@@ -60,7 +64,7 @@ type Platform struct {
 	handler    PlatformHandler
 	appVersion string
 	appBuild   string
-	device     *Device
+	device     *device.Connection
 	host       *automation.Host
 	dialog     automation.Dialog
 	closed     chan struct{}
@@ -73,46 +77,54 @@ type Platform struct {
 	api       *api.Server
 }
 
-func NewPlatform(options *PlatformOptions, handler PlatformHandler, deviceOptions *DeviceOptions, deviceHandler DeviceHandler) *Platform {
+func NewPlatform(options *PlatformOptions, handler PlatformHandler) *Platform {
 	p := &Platform{
 		logFactory: newLogFactory(), handler: handler, appVersion: options.AppVersion, appBuild: options.AppBuild,
 		closed: make(chan struct{}), dialogs: make(map[int64]chan dialogAnswer),
 	}
-	p.device = newDevice(deviceOptions, deviceHandler, p.logFactory)
+	mode := device.Relayed
+	name := options.DeviceName
+	if device.LocalAvailable() {
+		mode = device.Local
+		name = device.LocalDeviceName()
+	}
+	p.device = device.New(device.Options{
+		Name:                      name,
+		Mode:                      mode,
+		Connect:                   p.connectDevice,
+		Logger:                    p.logFactory.Logger(),
+		BacklightState:            handler.BacklightState,
+		DeferAccessibilityRestart: options.DeferAccessibilityRestart,
+	})
 	p.dialog = automation.Dialog{InApp: true, Backdrop: handler.OnBackdrop, Active: handler.AppActive, Ask: func(ctx context.Context, request string) (string, error) {
 		return p.ask(ctx, request, handler.OnDialog, handler.OnDialogWithdrawn)
 	}}
 	languages := iteratorToArray[string](options.Languages)
 	environment := func() automation.Environment {
-		phone := p.device.connection.Phone().Environment()
+		phone := p.device.Phone().Environment()
 		if runtime.GOOS == "ios" {
 			phone.OSVersion = options.OSVersion
 		}
 		return automation.Environment{OSVersion: phone.OSVersion, Jailbroken: phone.Jailbroken, Languages: languages}
 	}
 	p.host = automation.New(automation.Options{
-		Device:      automation.NewDevice(p.device.connection.Phone(), options.AppBundleID),
+		Device:      automation.NewDevice(p.device.Phone(), options.AppBundleID),
 		Environment: environment,
 		Directory:   options.SwipletDirectory,
 		Caches:      options.SwipletCacheDirectory,
 		LogFactory:  p.logFactory,
 		Dialog:      p.dialog,
 		Graphics: graphics.New(graphics.Options{
-			Screen:            p.device.connection,
+			Screen:            p.device,
 			Logger:            p.logFactory.NewLogger("graphics"),
 			OnRecordingFailed: handler.OnRecordingFailed,
 		}),
 	})
-	p.device.services = p.host
 	return p
 }
 
-func (p *Platform) Device() *Device {
-	return p.device
-}
-
 func (p *Platform) Start() error {
-	if err := p.device.connection.Start(); err != nil {
+	if err := p.device.Start(); err != nil {
 		return err
 	}
 	go func() {
@@ -146,7 +158,7 @@ func (p *Platform) Close() error {
 	close(p.closed)
 	_ = p.SetAPI(nil)
 	p.host.Close()
-	return p.device.connection.Close()
+	return p.device.Close()
 }
 
 func unixMilli(at time.Time) int64 {

@@ -225,6 +225,11 @@ declare module "@swipt/api/swiplet" {
     readonly signal: AbortSignal;
   }
 
+  export interface ServiceContext extends RunContext {
+    /** @available apiLevel 10 */
+    disable(): void;
+  }
+
   export interface ActionContext extends RunContext {
     readonly caller: ActionCaller;
   }
@@ -268,7 +273,7 @@ declare module "@swipt/api/swiplet" {
   export function defineExtension<
     Actions extends Record<string, Action<any, any>> = {},
   >(definition: {
-    run(context: RunContext): Promise<void>;
+    run(context: ServiceContext): Promise<void>;
     readonly actions?: Actions;
   }): Extension<Actions, true>;
   export function defineExtension<
@@ -1293,17 +1298,6 @@ declare module "@swipt/api/ios/device" {
   export function launchApplication(
     bundleId: string,
     options?: CallOptions & { url?: string; restart?: boolean },
-  ): Promise<void>;
-  /**
-   * Attaches a debugger to the running app, which lets it run code it writes, and
-   * answers its `brk #0xf00d` requests until it asks to detach or exits. The request
-   * is in x16: 1 prepares the x1 bytes at x0 for code and answers x0, or 0 when the
-   * device refuses; 0 detaches. With `pid`, attaches to that process without looking
-   * the app up.
-   */
-  export function enableJIT(
-    bundleId: string,
-    options?: CallOptions & { pid?: number },
   ): Promise<void>;
 
   /** @available apiLevel 8 */

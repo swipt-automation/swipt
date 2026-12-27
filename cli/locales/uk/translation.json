@@ -67,10 +67,6 @@
         "description": "Додати пристрій за URL-адресою; це потрібно, якщо пристрій віддалений або потребує токена"
       },
       "description": "Керувати пристроями й читати їхні журнали",
-      "jit": {
-        "description": "Увімкнути JIT для запущеної програми",
-        "enabled": "JIT увімкнено для {{bundleId}}"
-      },
       "list": {
         "all": "також показати пристрої, які не в мережі",
         "description": "Показати список пристроїв і додати ті, що знайдено в локальній мережі"
@@ -284,7 +280,6 @@
     "nightly": "використовувати нічну збірку",
     "noSetup": "не налаштовувати Swipt і не публікувати його API",
     "noSetupAPI": "не публікувати API в локальній мережі",
-    "noSetupPair": "не створювати пару для Swipt в iOS",
     "passcodeType": "pin (4 або 6 цифр, стандартно), numeric або alphanumeric",
     "sideloadPasscodeType": "pin (стандартно), numeric або alphanumeric в iOS; pin, pattern, password або none в Android",
     "team": "ID команди розробників Apple, обовʼязковий в iOS, якщо їх кілька"
@@ -420,6 +415,7 @@
     "looking": "пошук Swipt на пристроях",
     "needsMacOS": "Для встановлення чи оновлення програми Swipt в iOS потрібна macOS; установіть її з Mac, а потім налаштуйте тут за допомогою \"swipt sideload setup\".",
     "needsPrivilege": "Налаштуйте Shizuku або root-доступ у Swipt на пристрої {{device}}, щоб завершити запуск.",
+    "needsSwipDebug": "Завершіть налаштування SwipDebug у Swipt на пристрої {{device}}.",
     "noAccount": "У Xcode немає облікового запису; увійдіть у розділі {{accounts}} або оберіть команду розробників за допомогою --team ID",
     "noAccountForTeam": "У Xcode немає облікового запису для команди розробників {{team}}; увійдіть за допомогою її облікового запису Apple у розділі {{accounts}}.",
     "noCertificate": "У Xcode немає сертифіката розробки; додайте його в розділі {{accounts}} › Manage Certificates або оберіть команду розробників за допомогою --team ID",
@@ -433,9 +429,6 @@
     "notInstalledHint": "Програму Swipt не встановлено на пристрої {{device}}; установіть її за допомогою \"swipt sideload install\".",
     "notOnNetwork": "{{device}} не знайдено в локальній мережі; URL-адреси API див. у Swipt › Розробник › Локальна мережа.",
     "opening": "відкриття Swipt на пристрої {{device}}",
-    "openingSettings": "відкриття Параметрів на пристрої {{device}}",
-    "opensAfterUnlock": "Програма відкриється, щойно пристрій {{device}} буде розімкнено.",
-    "pairingFailed": "Не вдалося створити пару, тому Swipt створить її в Параметрах: {{error}}",
     "preparingDiskImage": "підготовка образу диска розробника на пристрої {{device}}",
     "preparingSigning": "підготовка підпису для Swipt із командою розробників {{team}} через Xcode",
     "removed": "видалено {{build}} із пристрою {{device}}",
@@ -449,7 +442,6 @@
     "trusting": "підтвердження довіри до розробника {{developer}} у Параметрах",
     "unlockPrompt": "Розімкніть пристрій, щоб продовжити.",
     "unlocking": "розмикання пристрою",
-    "untrusted": "Розробник ще не є довіреним; підтвердьте довіру на сторінці Параметрів, відкритій на пристрої {{device}}, потім відкрийте Swipt.",
     "upToDate": "Версія {{build}} на пристрої {{device}} уже відповідає випуску {{release}}.",
     "updated": "{{build}} оновлено на пристрої {{device}}.",
     "waiting": "очікування пристрою {{device}}",

@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">A Shizuku nem fut</string>
     <string name="privilege_shizuku_not_allowed">A Swipt nem használhatja a Shizukut</string>
     <string name="privilege_shizuku_root">A Shizuku rootként fut</string>
-    <string name="privilege_root_denied">A Swipt root-hozzáférési kérelmét elutasították</string>
+    <string name="privilege_root_not_granted">A Swipt nem rendelkezik root-hozzáféréssel</string>
     <string name="privilege_exited">Az eszközszolgáltatás leállt</string>
     <string name="privilege_open_shizuku">Shizuku megnyitása</string>
     <string name="privilege_get_shizuku">Shizuku beszerzése</string>

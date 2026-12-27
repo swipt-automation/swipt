@@ -85,10 +85,9 @@ ifdef ASSETS_CAR
 endif
 	rm -rf build/Payload/Swipt.app/Frameworks/*.framework/{Headers,PrivateHeaders,Modules}
 	cd build && { \
-		find Payload/Swipt.app/DeveloperDiskImage -mindepth 1 | LC_ALL=C sort; \
 		find Payload/Swipt.app/Frameworks -mindepth 1 ! -path 'Payload/Swipt.app/Frameworks/LibSwipt.framework*' | LC_ALL=C sort; \
 		find Payload/Swipt.app/Assets.car Payload/Swipt.app/Frameworks/LibSwipt.framework -mindepth 0 2>/dev/null | LC_ALL=C sort; \
-		find Payload ! -path 'Payload/Swipt.app/DeveloperDiskImage*' ! -path 'Payload/Swipt.app/Frameworks*' ! -path 'Payload/Swipt.app/Assets.car' | LC_ALL=C sort; \
+		find Payload ! -path 'Payload/Swipt.app/Frameworks*' ! -path 'Payload/Swipt.app/Assets.car' | LC_ALL=C sort; \
 	} | zip -qy Swipt.ipa -@
 	go run ./internal/cmd/build_deb
 	rm -rf build/Payload

@@ -3,14 +3,7 @@ import GRDB
 import os
 
 enum AppDatabase {
-    private static let url: URL = {
-        #if os(iOS)
-        let directory = AppDirectory.support
-        #else
-        let directory = AppDirectory.group
-        #endif
-        return directory.appendingPathComponent("Swipt.sqlite")
-    }()
+    private static let url = AppDirectory.support.appendingPathComponent("Swipt.sqlite")
 
     static let shared = open()
 

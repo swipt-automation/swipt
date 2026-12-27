@@ -236,7 +236,7 @@ func (h *Host) newREPLEngine(id string, dialog Dialog) (*engine, error) {
 	if err := os.MkdirAll(filepath.Join(directory, DataFolder), 0o755); err != nil {
 		return nil, err
 	}
-	e, err := h.newEngine(Swiplet{ID: id, Directory: directory}, dialog, logger.NOP(), nil)
+	e, err := h.newEngine(Swiplet{ID: id, Directory: directory}, dialog, logger.NOP(), entry{})
 	if err != nil {
 		return nil, err
 	}

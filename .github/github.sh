@@ -22,6 +22,11 @@ delete() {
   return 1
 }
 
+same_app() {
+  git diff --quiet "$1" "$2" -- . \
+    ':!.github' ':!builder' ':!cli' ':!cmd' ':!dev' ':!internal/cli' ':!internal/cmd/build_android_strings' ':!internal/cmd/build_driver' ':!internal/cmd/build_material_icons' ':!internal/cmd/check_cli_strings' ':!internal/cmd/dev_install' ':!internal/cmd/format_xcstrings' ':!internal/cmd/with_toolchain' ':!*.md' ':!LICENSE' ':!.gitignore' ':!.golangci.yml' ':!.prettierignore' ':!*_test.go'
+}
+
 # gh release view and download report a failed draft lookup as "release not found" when the published
 # lookup finds nothing (gh 2.104.0, pkg/cmd/release/shared/fetch.go:183-224), so look releases up with gh api.
 drafts() {

@@ -29,7 +29,7 @@ const (
 
 	driverErrDeviceNotListed = "device_not_listed"
 	driverErrLocked          = "locked"
-	driverErrUntrusted       = "untrusted"
+	driverErrLaunchSecurity  = "launch_security"
 )
 
 type driverFailure struct {
@@ -778,20 +778,12 @@ func iosLaunchApp(ctx context.Context, dev iosDevice, id string, args []string) 
 	return onIOSDeviceVoid(ctx, dev, "launch", cmdArgs, nil)
 }
 
-func iosOpenSettings(ctx context.Context, dev iosDevice, settingsURL string) error {
-	return onIOSDeviceVoid(ctx, dev, "launch", []string{"--payload-url", settingsURL, "com.apple.Preferences"}, nil)
-}
-
 func iosTerminateApp(ctx context.Context, dev iosDevice, id string) error {
 	return onIOSDeviceVoid(ctx, dev, "terminate", []string{id}, nil)
 }
 
 func iosConfigureVirtual(ctx context.Context, dev iosDevice, id string, name string) error {
 	return onIOSDeviceVoid(ctx, dev, "configure", []string{id, name}, nil)
-}
-
-func iosPairApp(ctx context.Context, dev iosDevice, id string, file string) error {
-	return onIOSDeviceVoid(ctx, dev, "pair", []string{id, file}, nil)
 }
 
 func iosContainerHasFile(ctx context.Context, dev iosDevice, id string, file string) (bool, error) {

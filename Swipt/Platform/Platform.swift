@@ -20,6 +20,7 @@ final class Platform {
     }
 
     let device: DeviceConnection
+    let name: String
     var isSettingUp = AutomatedSetupView.isRequested
     private var calls = 0
 
@@ -76,7 +77,14 @@ final class Platform {
 
     private init() {
         LibSwiptLog.installed
+        let prefix = "--device-name="
+        if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }) {
+            PreferenceStore.shared.set(String(argument.dropFirst(prefix.count)), for: "deviceName")
+        }
+        name = PreferenceStore.shared.value(String.self, for: "deviceName") ?? UIDevice.current.name
         let options = LibSwiptPlatformOptions()
+        options.deviceName = name
+        options.deferAccessibilityRestart = AutomatedSetupView.isRequested
         options.swipletDirectory = SwipletStore.directory.path
         options.swipletCacheDirectory = SwipletStore.caches.path
         options.languages = Locale.preferredLanguages.toStringIterator()
@@ -85,9 +93,6 @@ final class Platform {
         options.appBundleID = Bundle.main.bundleIdentifier ?? ""
         options.appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         options.appBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        let deviceOptions = LibSwiptDeviceOptions()
-        deviceOptions.diskImageDirectory = Bundle.main.url(forResource: "DeveloperDiskImage", withExtension: nil)?.path ?? ""
-        deviceOptions.deferAccessibilityRestart = AutomatedSetupView.isRequested
         let isAppActive = LockedState(initialState: false)
         self.isAppActive = isAppActive
         let events = PlatformEvents(
@@ -97,8 +102,7 @@ final class Platform {
                 }
             },
             active: { [isAppActive] in isAppActive.withLock { $0 } })
-        let deviceEvents = DeviceEvents()
-        let core = LibSwiptNewPlatform(options, events, deviceOptions, deviceEvents)!
+        let core = LibSwiptNewPlatform(options, events)!
         self.core = core
         SwiptHostModule.isJailbroken = UnsandboxedPlatform.isActive
         let box = UncheckedSendable(value: core)
@@ -116,20 +120,13 @@ final class Platform {
         SwiptHostModule.openWeb = { swiplet in
             try SwipletWeb(box.value, swiplet: swiplet)
         }
-        device = DeviceConnection(core.device()!, events: deviceEvents)
+        device = DeviceConnection(core)
         events.connect { [weak self] event in
             DispatchQueue.main.async { self?.handle(event) }
         }
     }
 
     var isActive: Bool { developer.isPublishing || calls > 0 || SwipletStore.shared.hasEnabledServices }
-
-    var name: String {
-        if !UnsandboxedPlatform.isActive, let name = PairingStore.shared.device?.name, !name.isEmpty {
-            return name
-        }
-        return UIDevice.current.name
-    }
 
     var hostLabel: String {
         let slug = name
@@ -149,15 +146,17 @@ final class Platform {
             }
         }
         let box = UncheckedSendable(value: core)
-        device.start {
-            Self.queue.async {
-                do {
-                    try box.value.start()
-                } catch {
-                    let message = error.localizedDescription
-                    DispatchQueue.main.async {
-                        ErrorAlert.shared.report(AlertState(String(localized: "Couldn’t Start Swipt"), errorMessage: message))
-                    }
+        device.observeSettings()
+        if UIApplication.shared.applicationState == .background {
+            device.refreshAuthorization(.restore)
+        }
+        Self.queue.async {
+            do {
+                try box.value.start()
+            } catch {
+                let message = error.localizedDescription
+                DispatchQueue.main.async {
+                    ErrorAlert.shared.report(AlertState(String(localized: "Couldn’t Start Swipt"), errorMessage: message))
                 }
             }
         }
@@ -182,6 +181,7 @@ final class Platform {
     ) async throws -> String {
         calls += 1
         defer { calls -= 1 }
+        device.refreshAuthorization(.restore)
         let (requests, delivery) = AsyncStream<(Int64, String?)>.makeStream()
         defer { delivery.finish() }
         let present: DialogPresenter
@@ -249,6 +249,7 @@ final class Platform {
     }
 
     func setServiceEnabled(_ swiplet: String, _ enabled: Bool) async throws {
+        if enabled { device.refreshAuthorization(.restore) }
         let box = UncheckedSendable(value: core)
         try await blocking { try box.value.setServiceEnabled(swiplet, enabled: enabled) }
     }
@@ -393,7 +394,6 @@ final class Platform {
             location.stop()
         }
         updateIdleTimer()
-        device.setBrowsing(active)
     }
 
     func keepAwake(_ holder: ObjectIdentifier, _ awake: Bool) {

@@ -11,8 +11,8 @@ import (
 	"slices"
 
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/afc"
-	"github.com/swipt-automation/swipt/internal/coredevice/housearrest"
+	"github.com/swipt-automation/libcoredevice/afc"
+	"github.com/swipt-automation/libcoredevice/housearrest"
 )
 
 type containerFiles interface {
@@ -35,7 +35,7 @@ func (s *Session) Container(ctx context.Context, bundleID string) (*Container, e
 	if err != nil {
 		return nil, err
 	}
-	err = housearrest.VendContainer(conn, bundleID)
+	err = housearrest.VendContainer(ctx, conn, bundleID)
 	if err != nil {
 		conn.Close()
 		if _, found, lookupErr := s.installed(ctx, bundleID); lookupErr == nil && !found {
@@ -52,10 +52,6 @@ func (c *Container) Close() {
 
 func (c *Container) Has(ctx context.Context, file string) (bool, error) {
 	return c.files.exists(ctx, path.Join("/", file))
-}
-
-func (c *Container) Write(ctx context.Context, file string, content []byte) error {
-	return c.files.write(ctx, path.Join("/", file), content)
 }
 
 var (
@@ -127,23 +123,23 @@ type deviceContainer struct {
 	client *afc.Client
 }
 
-func (d deviceContainer) exists(_ context.Context, file string) (bool, error) {
-	return d.client.Exists(file)
+func (d deviceContainer) exists(ctx context.Context, file string) (bool, error) {
+	return d.client.Exists(ctx, file)
 }
 
-func (d deviceContainer) read(_ context.Context, file string) ([]byte, error) {
-	return d.client.ReadFile(file)
+func (d deviceContainer) read(ctx context.Context, file string) ([]byte, error) {
+	return d.client.ReadFile(ctx, file)
 }
 
-func (d deviceContainer) write(_ context.Context, file string, content []byte) error {
-	if err := d.client.MakeDirectory(path.Dir(file)); err != nil {
+func (d deviceContainer) write(ctx context.Context, file string, content []byte) error {
+	if err := d.client.MakeDirectory(ctx, path.Dir(file)); err != nil {
 		return err
 	}
-	return d.client.Upload(file, bytes.NewReader(content))
+	return d.client.Upload(ctx, file, bytes.NewReader(content))
 }
 
-func (d deviceContainer) remove(_ context.Context, file string) error {
-	return d.client.Remove(file)
+func (d deviceContainer) remove(ctx context.Context, file string) error {
+	return d.client.Remove(ctx, file)
 }
 
 func (d deviceContainer) close() {

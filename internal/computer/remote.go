@@ -16,10 +16,10 @@ import (
 
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/lockdown"
+	"github.com/swipt-automation/libcoredevice/pairing"
 	"github.com/swipt-automation/swipt/internal/atomicfile"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/lockdown"
-	"github.com/swipt-automation/swipt/internal/coredevice/pairing"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/mdns"
 	"github.com/swipt-automation/swipt/internal/usbmuxd"
@@ -43,11 +43,20 @@ func (d networkDevice) connect(ctx context.Context, logger logger.ContextLogger)
 	var failures []error
 	for _, address := range d.addresses {
 		logger.Debug("connecting through remote pairing at ", address)
-		connected, err := coredevice.ConnectRemotePairing(ctx, coredevice.RemotePairingOptions{Address: address, Record: d.record, Logger: logger})
-		if err == nil || ctx.Err() != nil {
-			return connected, err
+		transport, err := coredevice.DialRemotePairing(ctx, coredevice.RemotePairingOptions{
+			ClientName: clientName, Address: address, Record: d.record, Logger: logger,
+		})
+		if err == nil {
+			var connected *coredevice.Device
+			connected, err = coredevice.Connect(ctx, transport)
+			if err == nil {
+				return connected, nil
+			}
 		}
-		if errors.Is(err, pairing.ErrPairVerifyFailed) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if errors.Is(err, pairing.ErrVerifyFailed) {
 			return nil, &device.Error{Problem: device.ProblemNoTunnel, Err: E.Append(
 				E.Cause(err, "the device no longer accepts the pairing for connections over the local network; connect it to this computer with a cable to pair again"),
 				forgetRemotePairing(d.udid),
@@ -270,53 +279,17 @@ func waitUnlocked(ctx context.Context, target *coredevice.Device) error {
 	if err != nil || !locked {
 		return err
 	}
-	if proxy, proxyErr := target.DialShim(ctx, "com.apple.mobile.notification_proxy.shim.remote"); proxyErr == nil {
-		stop := context.AfterFunc(ctx, func() {
-			_ = proxy.Close()
-		})
-		observing := true
-		for _, name := range []string{"com.apple.mobile.keybagd.lock_status", "com.apple.springboard.lockstate"} {
-			if proxy.Send(map[string]any{"Command": "ObserveNotification", "Name": name}) != nil {
-				observing = false
-				break
-			}
+	observeCtx, cancel := context.WithCancel(ctx)
+	check := func() {
+		locked, err = target.Locked(ctx)
+		if err != nil || !locked {
+			cancel()
 		}
-		if observing {
-			locked, err = target.Locked(ctx)
-			if err != nil || !locked {
-				stop()
-				_ = proxy.Close()
-				return err
-			}
-			for {
-				message, receiveErr := proxy.Receive()
-				if receiveErr != nil {
-					stop()
-					_ = proxy.Close()
-					if ctx.Err() != nil {
-						return ctx.Err()
-					}
-					break
-				}
-				if message["Command"] == "ProxyDeath" {
-					stop()
-					_ = proxy.Close()
-					break
-				}
-				if message["Command"] != "RelayNotification" {
-					continue
-				}
-				locked, err = target.Locked(ctx)
-				if err != nil || !locked {
-					stop()
-					_ = proxy.Close()
-					return err
-				}
-			}
-		} else {
-			stop()
-			_ = proxy.Close()
-		}
+	}
+	_ = target.ObserveNotifications(observeCtx, []string{"com.apple.mobile.keybagd.lock_status", "com.apple.springboard.lockstate"}, check, func(string) { check() })
+	cancel()
+	if err != nil || !locked {
+		return err
 	}
 	for {
 		locked, err = target.Locked(ctx)
@@ -357,7 +330,7 @@ func rememberRemotePairing(ctx context.Context, found peer, target *coredevice.D
 func setUpRemotePairing(ctx context.Context, found peer, file string, logger logger.ContextLogger) error {
 	setupCtx, cancel := context.WithTimeout(ctx, remotePairingTimeout)
 	defer cancel()
-	conn, err := lockdown.DialService(setupCtx, found.record, dialer(found.device.ID), lockdown.RemotePairing, logger)
+	conn, err := lockdown.NewClient(found.lockdownOptions(logger)).DialService(setupCtx, lockdown.RemotePairing)
 	if err != nil {
 		return err
 	}
@@ -387,7 +360,7 @@ func PairNetwork(ctx context.Context, logger logger.ContextLogger, onPIN func(pi
 		return ListedDevice{}, err
 	}
 	defer responder.Close()
-	_, stopAdvertising, err := advertise(ctx, responder.ServiceName(), pairing.ServiceType, responder.Port(), responder.TXTRecord())
+	_, stopAdvertising, err := advertise(ctx, responder.ServiceName(), pairing.ServiceType, responder.Port(), responder.TXT())
 	if err != nil {
 		return ListedDevice{}, err
 	}
@@ -419,7 +392,7 @@ func (p peer) networkDevice(ctx context.Context, logger logger.ContextLogger) (n
 			return networkDevice{}, E.Cause(err, "pair for connections over the local network")
 		}
 	}
-	err = lockdown.SetValue(ctx, p.record, dialer(p.device.ID), "com.apple.mobile.wireless_lockdown", "EnableWifiConnections", true)
+	err = lockdown.NewClient(p.lockdownOptions(logger)).SetValue(ctx, "com.apple.mobile.wireless_lockdown", "EnableWifiConnections", true)
 	if err != nil {
 		return networkDevice{}, E.Cause(err, "enable connections over the local network")
 	}
@@ -439,12 +412,12 @@ func (p peer) networkDevice(ctx context.Context, logger logger.ContextLogger) (n
 func remotePairingAccepted(ctx context.Context, found peer, record *pairing.Record, logger logger.ContextLogger) (bool, error) {
 	verifyCtx, cancel := context.WithTimeout(ctx, remotePairingTimeout)
 	defer cancel()
-	conn, err := lockdown.DialService(verifyCtx, found.record, dialer(found.device.ID), lockdown.RemotePairing, logger)
+	conn, err := lockdown.NewClient(found.lockdownOptions(logger)).DialService(verifyCtx, lockdown.RemotePairing)
 	if err != nil {
 		return false, err
 	}
 	session, err := pairing.Verify(verifyCtx, conn, record, logger)
-	if errors.Is(err, pairing.ErrPairVerifyFailed) {
+	if errors.Is(err, pairing.ErrVerifyFailed) {
 		return false, nil
 	}
 	if err != nil {

@@ -149,6 +149,9 @@ func (r *runner) end() {
 }
 
 func (r *runner) startLocked() {
+	if !r.state.Enabled {
+		return
+	}
 	if r.stop != nil {
 		if r.state.Status == ServiceFailed {
 			select {
@@ -267,7 +270,18 @@ func (r *runner) runService(ctx context.Context, availability <-chan struct{}) e
 		case <-ctx.Done():
 		}
 	}()
-	_, err = r.host.execute(ctx, swiplet, r.host.options.Dialog, r.log, nil, entry{}, func() { r.set(ServiceRunning, nil) })
+	_, err = r.host.execute(ctx, swiplet, r.host.options.Dialog, entry{
+		logs:    r.log,
+		running: func() { r.set(ServiceRunning, nil) },
+		disable: func() error {
+			r.access.Lock()
+			defer r.access.Unlock()
+			if ctx.Err() != nil {
+				return nil
+			}
+			return r.setEnabledLocked(swiplet.Directory, false)
+		},
+	})
 	return err
 }
 
@@ -363,17 +377,20 @@ func (h *Host) SetServiceEnabled(id string, enabled bool) error {
 			return err
 		}
 	}
-	marker := filepath.Join(swiplet.Directory, serviceFile)
-	if enabled {
-		err = os.WriteFile(marker, nil, 0o644)
-	} else if err = os.Remove(marker); errors.Is(err, fs.ErrNotExist) {
-		err = nil
-	}
-	if err != nil {
-		return err
-	}
 	r.access.Lock()
 	defer r.access.Unlock()
+	return r.setEnabledLocked(swiplet.Directory, enabled)
+}
+
+func (r *runner) setEnabledLocked(directory string, enabled bool) error {
+	marker := filepath.Join(directory, serviceFile)
+	if enabled {
+		if err := os.WriteFile(marker, nil, 0o644); err != nil {
+			return err
+		}
+	} else if err := os.Remove(marker); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
 	if r.state.Enabled != enabled {
 		r.state.Enabled = enabled
 		r.publishLocked()
@@ -418,22 +435,6 @@ func (h *Host) Service(id string) (ServiceState, error) {
 	r.access.Lock()
 	defer r.access.Unlock()
 	return r.state, nil
-}
-
-func (h *Host) RetryServices() {
-	h.access.Lock()
-	runners := slices.Collect(maps.Values(h.runners))
-	h.access.Unlock()
-	for _, r := range runners {
-		r.access.Lock()
-		if r.stop != nil && r.state.Status == ServiceFailed {
-			select {
-			case r.retry <- struct{}{}:
-			default:
-			}
-		}
-		r.access.Unlock()
-	}
 }
 
 func (h *Host) WatchServices(ctx context.Context, observe func(id string, state ServiceState)) error {

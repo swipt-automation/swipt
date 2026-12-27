@@ -13,22 +13,16 @@ import (
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
 	M "github.com/sagernet/sing/common/metadata"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/display"
+	"github.com/swipt-automation/libcoredevice/imagemounter"
 	"github.com/swipt-automation/swipt/internal/fault"
 	"github.com/swipt-automation/swipt/internal/netwatch"
 	"github.com/swipt-automation/swipt/internal/rfb"
 	"github.com/swipt-automation/swipt/internal/version"
 )
 
-// The Developer Disk Image registers this RemoteService for /System/Developer/usr/libexec/dtremotedisplayd
-// (DDI 27B5028f, Library/LaunchDaemons/com.apple.coredevice.dtremotedisplayd.plist).
-const displayService = "com.apple.coredevice.displayservice"
-
-var (
-	errRerouted       = E.New("a new connection to the device would take a different route; reconnecting")
-	errRetryRequested = E.New("a new connection to the device was requested")
-)
+var errRerouted = E.New("a new connection to the device would take a different route; reconnecting")
 
 var retryDelays = []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second}
 
@@ -68,21 +62,20 @@ func (s State) String() string {
 	return "State(" + strconv.Itoa(int(s)) + ")"
 }
 
-type Observer interface {
-	StateChanged(state State, err error)
-	EnvironmentChanged(environment Environment)
-	ViewerConnected(session *rfb.ServerSession)
-	ViewerDisconnected(session *rfb.ServerSession, err error)
-	StreamingChanged(active bool)
-}
+type Mode int
+
+const (
+	Direct Mode = iota
+	Relayed
+	Local
+)
 
 type Options struct {
-	Name      string
-	Local     bool
-	Connect   func(ctx context.Context) (*coredevice.Device, error)
-	Reachable func(ctx context.Context) error
-	Logger    logger.ContextLogger
-	Observer  Observer
+	Name               string
+	Mode               Mode
+	Connect            func(ctx context.Context) (*coredevice.Device, error)
+	Logger             logger.ContextLogger
+	EnvironmentChanged func(Environment)
 
 	// BLSBacklightState: 0 off, 1 inactiveOn, 2 activeOn, 3 dimmed (BacklightServices
 	// 24A446, NSStringFromBLSBacklightState 0x22582161c, table 0x268a47640).
@@ -94,16 +87,16 @@ type Options struct {
 }
 
 type Settings struct {
+	UnavailableReason      string
+	CheckingAuthorization  bool
 	AutoUnlockPasscode     string
 	AutoUnlockPasscodeType PasscodeType
 }
 
 type Connection struct {
 	options  Options
-	name     atomic.Pointer[string]
 	settings atomic.Pointer[Settings]
 	logger   logger.ContextLogger
-	notifier *notifier
 	streams  *streamManager
 	screens  *screenStreams
 	input    *hidQueue
@@ -118,7 +111,6 @@ type Connection struct {
 	demand          chan struct{}
 	displayWake     chan struct{}
 	displayRevision atomic.Uint64
-	routeCheck      chan struct{}
 
 	access         sync.Mutex
 	started        bool
@@ -138,7 +130,6 @@ type Connection struct {
 	attached       *conn
 	detachedAt     time.Time
 	detachCause    error
-	attemptCancel  context.CancelCauseFunc
 	deviceWake     chan struct{}
 	screen         rfb.ServerScreen
 	display        display.DisplayInfo
@@ -153,7 +144,7 @@ type Connection struct {
 	sharing   *frontend
 
 	environmentAccess sync.Mutex
-	images            diskImages
+	images            *imagemounter.Manager
 	info              coredevice.DeviceInfo
 	language          string
 	timeZone          string
@@ -173,16 +164,17 @@ func New(options Options) *Connection {
 		retry:        make(chan struct{}, 1),
 		demand:       make(chan struct{}, 1),
 		displayWake:  make(chan struct{}, 1),
-		routeCheck:   make(chan struct{}, 1),
 		deviceWake:   make(chan struct{}),
 		availability: make(chan struct{}),
-		images:       diskImages{directory: options.DiskImageDirectory, logger: options.Logger},
 	}
-	s.name.Store(&options.Name)
+	if options.Mode == Direct {
+		s.images = imagemounter.NewManager(imagemounter.ManagerOptions{
+			Directory: options.DiskImageDirectory, RequiredService: display.Service, Logger: options.Logger,
+		})
+	}
 	s.settings.Store(&Settings{})
 	s.ctx, s.cancel = context.WithCancel(context.Background())
-	s.notifier = newNotifier()
-	s.streams = newStreamManager(s.logger, s.streamingChanged)
+	s.streams = newStreamManager(s.logger)
 	s.screens = newScreenStreams(s)
 	s.input = newHIDQueue(s, s.logger)
 	s.clip = newClipboardBridge(s, s.logger)
@@ -204,7 +196,7 @@ func (s *Connection) Start() error {
 	s.started = true
 	s.access.Unlock()
 	go s.run()
-	if !s.options.Local && !s.options.DeferAccessibilityRestart {
+	if s.options.Mode == Direct && !s.options.DeferAccessibilityRestart {
 		go func() {
 			_, release, err := s.acquire(s.ctx)
 			if err != nil {
@@ -222,12 +214,27 @@ func (s *Connection) UpdateSettings(settings Settings) error {
 	if err != nil {
 		return err
 	}
-	s.settings.Store(&settings)
+	s.access.Lock()
+	defer s.access.Unlock()
+	previous := s.settings.Swap(&settings)
+	if previous.UnavailableReason == settings.UnavailableReason {
+		if previous.CheckingAuthorization && !settings.CheckingAuthorization {
+			s.wakeWaitersLocked()
+		}
+		return nil
+	}
+	close(s.availability)
+	s.availability = make(chan struct{})
+	s.unavailable = nil
+	if settings.UnavailableReason != "" {
+		s.unavailable = E.New(settings.UnavailableReason)
+		s.wakeWaitersLocked()
+		if s.endSession != nil {
+			s.endSession()
+		}
+	}
+	s.wakeLoop()
 	return nil
-}
-
-func (s *Connection) SetName(name string) {
-	s.name.Store(&name)
 }
 
 func (s *Connection) hold() (release func()) {
@@ -256,7 +263,7 @@ func (s *Connection) release() {
 	s.access.Lock()
 	defer s.access.Unlock()
 	s.leases--
-	if s.leases > 0 || s.closed || s.options.Local {
+	if s.leases > 0 || s.closed || s.options.Mode == Local {
 		return
 	}
 	var timer *time.Timer
@@ -304,7 +311,9 @@ func (s *Connection) waitConn(ctx context.Context, persistent bool) (*conn, erro
 		case s.closed:
 			err = E.Extend(fault.ErrDisconnected, "the device connection is closing")
 		case s.unavailable != nil:
-			err = E.Cause1(fault.ErrUnavailable, s.unavailable)
+			if !s.settings.Load().CheckingAuthorization {
+				err = E.Cause1(fault.ErrUnavailable, s.unavailable)
+			}
 		case s.failure != nil:
 			err = E.Cause1(fault.ErrUnavailable, s.failure)
 		case !patient && s.attemptErr != nil && s.failedAttempts != attempts:
@@ -329,48 +338,6 @@ func (s *Connection) waitConn(ctx context.Context, persistent bool) (*conn, erro
 		case <-s.ctx.Done():
 			return nil, E.Extend(fault.ErrDisconnected, "the device connection is closing")
 		}
-	}
-}
-
-func (s *Connection) SetUnavailable(err error) {
-	s.access.Lock()
-	if err == nil && s.unavailable == nil || err != nil && s.unavailable != nil && err.Error() == s.unavailable.Error() {
-		s.access.Unlock()
-		return
-	}
-	s.unavailable = err
-	close(s.availability)
-	s.availability = make(chan struct{})
-	if err != nil {
-		s.wakeWaitersLocked()
-		if s.options.Local && s.endSession != nil {
-			s.endSession()
-		}
-	}
-	s.access.Unlock()
-	s.wakeLoop()
-}
-
-func (s *Connection) Retry() {
-	s.access.Lock()
-	cancel := s.attemptCancel
-	s.failure = nil
-	s.attemptErr = nil
-	select {
-	case s.retry <- struct{}{}:
-	default:
-	}
-	s.access.Unlock()
-	s.wakeLoop()
-	if cancel != nil {
-		cancel(errRetryRequested)
-	}
-}
-
-func (s *Connection) CheckRoute() {
-	select {
-	case s.routeCheck <- struct{}{}:
-	default:
 	}
 }
 
@@ -408,25 +375,10 @@ func (s *Connection) Close() error {
 	} else {
 		close(s.done)
 	}
-	s.stopped(s.closeErr)
-	return s.closeErr
-}
-
-func (s *Connection) stopped(err error) {
 	s.access.Lock()
-	changed := s.state != StateStopped || !errors.Is(s.stateErr, err) || !errors.Is(err, s.stateErr)
-	s.state, s.stateErr = StateStopped, err
+	s.setStateLocked(StateStopped, s.closeErr)
 	s.access.Unlock()
-	var last func()
-	if changed {
-		if err != nil {
-			s.logger.Info("state: ", StateStopped, ": ", err)
-		} else {
-			s.logger.Debug("state: ", StateStopped)
-		}
-		last = func() { s.options.Observer.StateChanged(StateStopped, err) }
-	}
-	s.notifier.close(last)
+	return s.closeErr
 }
 
 func (s *Connection) setStateLocked(state State, err error) {
@@ -439,7 +391,6 @@ func (s *Connection) setStateLocked(state State, err error) {
 	} else {
 		s.logger.Debug("state: ", state)
 	}
-	s.notify(func(observer Observer) { observer.StateChanged(state, err) })
 }
 
 func (s *Connection) State() (State, error) {
@@ -449,7 +400,7 @@ func (s *Connection) State() (State, error) {
 }
 
 func (s *Connection) Name() string {
-	return *s.name.Load()
+	return s.options.Name
 }
 
 func (s *Connection) DeviceInfo() coredevice.DeviceInfo {
@@ -458,22 +409,13 @@ func (s *Connection) DeviceInfo() coredevice.DeviceInfo {
 	return s.info
 }
 
-func (s *Connection) notify(call func(Observer)) {
-	s.notifier.post(func() { call(s.options.Observer) })
-}
-
 func (s *Connection) syncEnvironment() {
-	if s.options.Observer == nil {
+	if s.options.EnvironmentChanged == nil {
 		return
 	}
 	s.environmentAccess.Lock()
 	defer s.environmentAccess.Unlock()
-	s.options.Observer.EnvironmentChanged(s.phone.Environment())
-}
-
-func (s *Connection) streamingChanged(active bool) {
-	s.logger.Debug("device video running: ", active)
-	s.notify(func(observer Observer) { observer.StreamingChanged(active) })
+	s.options.EnvironmentChanged(s.phone.Environment())
 }
 
 func (s *Connection) run() {
@@ -488,7 +430,7 @@ func (s *Connection) run() {
 		var session context.Context
 		var end context.CancelFunc
 		s.access.Lock()
-		if !s.closed && (s.leases > 0 || s.options.Local) && s.unavailable == nil && s.failure == nil {
+		if !s.closed && (s.leases > 0 || s.options.Mode == Local) && s.unavailable == nil && s.failure == nil {
 			session, end = context.WithCancel(s.ctx)
 			s.endSession = end
 		}
@@ -501,7 +443,7 @@ func (s *Connection) run() {
 			}
 			continue
 		}
-		if s.options.Local {
+		if s.options.Mode == Local {
 			s.serveLocal(session)
 		} else {
 			s.serveSession(session)
@@ -529,19 +471,8 @@ func (s *Connection) serveSession(session context.Context) {
 		s.access.Unlock()
 		var connected time.Time
 		err := func() error {
-			ctx, cancel := context.WithCancelCause(session)
-			defer cancel(nil)
-			s.access.Lock()
-			s.attemptCancel = cancel
-			s.access.Unlock()
-			device, err := s.options.Connect(ctx)
-			s.access.Lock()
-			s.attemptCancel = nil
-			s.access.Unlock()
+			device, err := s.options.Connect(session)
 			if err != nil {
-				if ctx.Err() != nil {
-					return context.Cause(ctx)
-				}
 				return err
 			}
 			if err := session.Err(); err != nil {
@@ -555,7 +486,7 @@ func (s *Connection) serveSession(session context.Context) {
 			break
 		}
 		switch {
-		case E.IsMulti(err, errRemounted, errRerouted, errRetryRequested):
+		case E.IsMulti(err, imagemounter.ErrRemounted, errRerouted):
 			lastErr = nil
 			failures = 0
 			continue
@@ -632,14 +563,15 @@ func (s *Connection) serveDevice(session context.Context, device *coredevice.Dev
 	s.access.Lock()
 	s.setStateLocked(StatePreparing, nil)
 	s.access.Unlock()
-	err := s.images.prepare(session, device)
-	if err != nil {
-		return lostOr(device, err)
+	if s.images != nil {
+		if err := s.images.Prepare(session, device); err != nil {
+			return lostOr(device, err)
+		}
 	}
-	if !device.HasService(displayService) {
-		return newError(ProblemUnsupported, "the device does not offer ", displayService, " although its disk image is mounted")
+	if !device.HasService(display.Service) {
+		return newError(ProblemUnsupported, "the device does not offer ", display.Service)
 	}
-	if _, _, err = s.activeDisplay(session, b); err != nil {
+	if _, _, err := s.activeDisplay(session, b); err != nil {
 		return lostOr(device, err)
 	}
 	c := s.attach(session, b)
@@ -736,37 +668,29 @@ func (s *Connection) routeChanged(local, remote netip.AddrPort) bool {
 
 func (s *Connection) watchRoute(session context.Context, device *coredevice.Device) error {
 	local, remote := device.TransportAddr()
-	routed := local.IsValid() && remote.IsValid()
+	if s.options.Mode == Relayed || !local.IsValid() || !remote.IsValid() {
+		select {
+		case <-device.Done():
+		case <-session.Done():
+		}
+		return nil
+	}
 	watchCtx, stopWatch := context.WithCancel(session)
 	defer stopWatch()
-	var (
-		changes <-chan struct{}
-		ticker  *time.Ticker
-		tick    <-chan time.Time
-	)
-	defer func() {
-		if ticker != nil {
-			ticker.Stop()
-		}
-	}()
-	startTicker := func() {
-		if ticker == nil && s.options.Reachable == nil {
-			ticker = time.NewTicker(routeCheckInterval)
-			tick = ticker.C
-		}
+	changes, err := netwatch.Watch(watchCtx)
+	if err != nil {
+		changes = nil
 	}
-	if routed {
-		var err error
-		changes, err = netwatch.Watch(watchCtx)
-		if err != nil {
-			startTicker()
-		}
+	var tick <-chan time.Time
+	for {
 		if s.routeChanged(local, remote) {
 			return errRerouted
 		}
-	}
-	for {
-		var requested bool
+		if changes == nil && tick == nil {
+			ticker := time.NewTicker(routeCheckInterval)
+			defer ticker.Stop()
+			tick = ticker.C
+		}
 		select {
 		case <-device.Done():
 			return nil
@@ -775,22 +699,8 @@ func (s *Connection) watchRoute(session context.Context, device *coredevice.Devi
 		case _, ok := <-changes:
 			if !ok {
 				changes = nil
-				startTicker()
-				continue
 			}
 		case <-tick:
-		case <-s.routeCheck:
-			requested = true
-		}
-		if routed && s.routeChanged(local, remote) {
-			return errRerouted
-		}
-		if requested && s.options.Reachable != nil {
-			err := s.options.Reachable(session)
-			if err != nil {
-				s.logger.Debug("device route lost: ", err)
-				return errRerouted
-			}
 		}
 	}
 }
@@ -987,64 +897,5 @@ func (s *Connection) geometry() screenGeometry {
 		Scale:   s.screen.Scale,
 		Density: s.screen.Density(),
 		Turns:   touchTurns(s.display, s.screen.Width, s.screen.Height),
-	}
-}
-
-type notifier struct {
-	access sync.Mutex
-	queue  []func()
-	wake   chan struct{}
-	closed bool
-}
-
-func newNotifier() *notifier {
-	n := &notifier{wake: make(chan struct{}, 1)}
-	go n.run()
-	return n
-}
-
-func (n *notifier) post(call func()) {
-	n.access.Lock()
-	if n.closed {
-		n.access.Unlock()
-		return
-	}
-	n.queue = append(n.queue, call)
-	n.access.Unlock()
-	select {
-	case n.wake <- struct{}{}:
-	default:
-	}
-}
-
-func (n *notifier) run() {
-	for {
-		n.access.Lock()
-		queue := n.queue
-		n.queue = nil
-		closed := n.closed
-		n.access.Unlock()
-		for _, call := range queue {
-			call()
-		}
-		if closed && len(queue) == 0 {
-			return
-		}
-		if len(queue) == 0 {
-			<-n.wake
-		}
-	}
-}
-
-func (n *notifier) close(last func()) {
-	n.access.Lock()
-	if last != nil {
-		n.queue = append(n.queue, last)
-	}
-	n.closed = true
-	n.access.Unlock()
-	select {
-	case n.wake <- struct{}{}:
-	default:
 	}
 }

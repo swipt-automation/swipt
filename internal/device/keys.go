@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
+	"github.com/swipt-automation/libcoredevice/hid"
 	"github.com/swipt-automation/swipt/internal/rfb"
 )
 

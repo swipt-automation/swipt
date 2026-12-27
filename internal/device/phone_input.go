@@ -10,7 +10,7 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
+	"github.com/swipt-automation/libcoredevice/hid"
 )
 
 // dtuhidd drops a position-only digitizer event that arrives within 16 ms of

@@ -59,10 +59,6 @@
         "description": "Lägg till en enhet via dess URL; behövs när enheten är fjärransluten eller kräver en token"
       },
       "description": "Hantera enheterna och läs deras loggar",
-      "jit": {
-        "description": "Aktivera JIT för en app som körs",
-        "enabled": "JIT aktiverat för {{bundleId}}"
-      },
       "list": {
         "all": "visa även enheterna som är offline",
         "description": "Visa enheterna och lägg till de som hittas i det lokala nätverket"
@@ -276,7 +272,6 @@
     "nightly": "använd nightly-version",
     "noSetup": "ställ inte in Swipt och publicera inte API:t",
     "noSetupAPI": "publicera inte API:t i det lokala nätverket",
-    "noSetupPair": "parkoppla inte Swipt på iOS",
     "passcodeType": "pin (4 eller 6 siffror, förval), numeric eller alphanumeric",
     "sideloadPasscodeType": "pin (förval), numeric eller alphanumeric på iOS; pin, pattern, password eller none på Android",
     "team": "Apple-team-ID, krävs på iOS om det finns flera"
@@ -412,6 +407,7 @@
     "looking": "söker efter Swipt på enheterna",
     "needsMacOS": "För att installera eller uppdatera Swipt på iOS krävs macOS; installera den från en Mac och ställ sedan in den här med \"swipt sideload setup\".",
     "needsPrivilege": "Ställ in Shizuku eller root i Swipt på {{device}} för att slutföra starten.",
+    "needsSwipDebug": "Slutför inställningen av SwipDebug i Swipt på {{device}}.",
     "noAccount": "Xcode saknar konto; logga in i {{accounts}} eller välj ett team med --team ID",
     "noAccountForTeam": "Xcode saknar konto för teamet {{team}}; logga in med teamets Apple-konto i {{accounts}}.",
     "noCertificate": "Xcode saknar utvecklingscertifikat; lägg till ett i {{accounts}} › Manage Certificates eller välj ett team med --team ID",
@@ -425,9 +421,6 @@
     "notInstalledHint": "Swipt är inte installerad på {{device}}; installera den med \"swipt sideload install\".",
     "notOnNetwork": "{{device}} hittades inte på det lokala nätverket; du hittar API-URL:erna i Swipt › Utvecklare › Lokalt nätverk.",
     "opening": "öppnar Swipt på {{device}}",
-    "openingSettings": "öppnar Inställningar på {{device}}",
-    "opensAfterUnlock": "Den öppnas när {{device}} har låsts upp.",
-    "pairingFailed": "Parkopplingen misslyckades, så Swipt parkopplar i Inställningar i stället: {{error}}",
     "preparingDiskImage": "förbereder utvecklarskivavbilden på {{device}}",
     "preparingSigning": "förbereder signering av Swipt med teamet {{team}} via Xcode",
     "removed": "tog bort {{build}} från {{device}}",
@@ -441,7 +434,6 @@
     "trusting": "litar på {{developer}} i Inställningar",
     "unlockPrompt": "Lås upp enheten för att fortsätta.",
     "unlocking": "låser upp enheten",
-    "untrusted": "Utvecklaren är ännu inte betrodd; lita på utvecklaren på sidan i Inställningar som öppnades på {{device}} och öppna sedan Swipt.",
     "upToDate": "{{build}} på {{device}} är redan {{release}}.",
     "updated": "{{build}} är uppdaterad på {{device}}.",
     "waiting": "väntar på {{device}}",

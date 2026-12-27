@@ -11,17 +11,18 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/lockdown"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/lockdown"
 	"github.com/swipt-automation/swipt/internal/device"
-	"github.com/swipt-automation/swipt/internal/jsc"
 	"github.com/swipt-automation/swipt/internal/log"
 	"github.com/swipt-automation/swipt/internal/mdns"
-	"github.com/swipt-automation/swipt/internal/rfb"
 	"github.com/swipt-automation/swipt/internal/usbmuxd"
 )
 
-const connectionUSB = "USB"
+const (
+	connectionUSB = "USB"
+	clientName    = "swipt"
+)
 
 var ErrDeviceNotListed = E.New("the device is neither connected to this computer nor found on the local network")
 
@@ -39,12 +40,6 @@ func preferUSB(devices []usbmuxd.Device) []usbmuxd.Device {
 	return result
 }
 
-func dialer(id uint64) lockdown.Dialer {
-	return func(ctx context.Context, port uint16) (net.Conn, error) {
-		return usbmuxd.Dial(ctx, id, port)
-	}
-}
-
 func usbmuxdFailure(err error) error {
 	if !errors.Is(err, usbmuxd.ErrUnavailable) {
 		return err
@@ -59,6 +54,18 @@ type peer struct {
 	device  usbmuxd.Device
 	record  *lockdown.PairRecord
 	network *networkDevice
+}
+
+func (p peer) lockdownOptions(logger log.ContextLogger) lockdown.Options {
+	return lockdown.Options{
+		ClientName: clientName,
+		USBMux:     true,
+		Record:     p.record,
+		Logger:     logger,
+		Dial: func(ctx context.Context, port uint16) (net.Conn, error) {
+			return usbmuxd.Dial(ctx, p.device.ID, port)
+		},
+	}
 }
 
 func findPeer(ctx context.Context, udid string) (peer, error) {
@@ -93,7 +100,7 @@ func (p peer) name(ctx context.Context) (string, error) {
 	if p.network != nil {
 		return p.network.record.DeviceName, nil
 	}
-	value, err := lockdown.GetValue(ctx, dialer(p.device.ID), "DeviceName")
+	value, err := lockdown.NewClient(p.lockdownOptions(nil)).GetValue(ctx, "DeviceName")
 	if err != nil {
 		return "", E.Cause(err, "read the name of ", p.device.UDID)
 	}
@@ -106,9 +113,12 @@ func (p peer) connect(ctx context.Context, logger log.ContextLogger) (*coredevic
 		return p.network.connect(ctx, logger)
 	}
 	logger.Debug("connecting through ", p.device.Connection, " as usbmuxd device ", p.device.ID)
-	connected, err := coredevice.ConnectLockdown(ctx, coredevice.LockdownOptions{Record: p.record, Dial: dialer(p.device.ID), Logger: logger})
+	transport, err := coredevice.DialLockdown(ctx, p.lockdownOptions(logger))
+	if err == nil {
+		return coredevice.Connect(ctx, transport)
+	}
 	if !errors.Is(err, lockdown.ErrInvalidService) {
-		return connected, err
+		return nil, err
 	}
 	logger.Debug("the device has no CoreDeviceProxy, connecting through remote pairing")
 	network, err := p.networkDevice(ctx, logger)
@@ -230,7 +240,7 @@ func (s *Session) device(ctx context.Context) (*coredevice.Device, error) {
 
 func (s *Session) service(ctx context.Context, name string) (net.Conn, error) {
 	if s.peer.network == nil {
-		return lockdown.DialService(ctx, s.peer.record, dialer(s.peer.device.ID), name, s.logger)
+		return lockdown.NewClient(s.peer.lockdownOptions(s.logger)).DialService(ctx, name)
 	}
 	tunnel, err := s.device(ctx)
 	if err != nil {
@@ -244,18 +254,3 @@ func (s *Session) Close() {
 		s.tunnel.Close()
 	}
 }
-
-type observer struct{}
-
-func (observer) StateChanged(device.State, error) {}
-
-func (observer) EnvironmentChanged(environment device.Environment) {
-	jsc.SetLanguages(environment.Languages)
-	jsc.SetTimeZone(environment.TimeZone)
-}
-
-func (observer) ViewerConnected(*rfb.ServerSession) {}
-
-func (observer) ViewerDisconnected(*rfb.ServerSession, error) {}
-
-func (observer) StreamingChanged(bool) {}

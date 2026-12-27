@@ -37,7 +37,7 @@ func (p *Platform) SetAPI(options *APIOptions) error {
 	}
 	if p.api == nil {
 		p.api = api.New(api.Options{
-			Device: api.NewDevice(p.device.connection), Swiplets: p.host, Dialog: p.dialog, Logs: p.logFactory, Logger: p.logFactory.NewLogger("api"),
+			Device: api.NewDevice(p.device), Swiplets: p.host, Dialog: p.dialog, Logs: p.logFactory, Logger: p.logFactory.NewLogger("api"),
 			AppVersion: p.appVersion, AppBuild: p.appBuild, Shutdown: func(context.Context) { p.handler.OnShutdownRequested() },
 			OnPublishFailed: func(_ string, err error) { p.handler.OnAPIFailed(err.Error()) },
 		})

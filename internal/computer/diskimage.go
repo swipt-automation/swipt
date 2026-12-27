@@ -6,7 +6,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/swipt-automation/swipt/internal/coredevice/imagemounter"
+	"github.com/swipt-automation/libcoredevice/imagemounter"
 	"github.com/swipt-automation/swipt/internal/log"
 )
 

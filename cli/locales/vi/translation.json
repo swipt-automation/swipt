@@ -59,10 +59,6 @@
         "description": "Thêm thiết bị bằng URL; cần thiết khi thiết bị ở xa hoặc yêu cầu mã thông báo"
       },
       "description": "Quản lý các thiết bị và đọc nhật ký của thiết bị",
-      "jit": {
-        "description": "Bật JIT cho một ứng dụng đang chạy",
-        "enabled": "Đã bật JIT cho {{bundleId}}"
-      },
       "list": {
         "all": "liệt kê cả các thiết bị ngoại tuyến",
         "description": "Liệt kê các thiết bị, đồng thời thêm các thiết bị tìm thấy trên mạng cục bộ"
@@ -276,7 +272,6 @@
     "nightly": "sử dụng bản dựng nightly",
     "noSetup": "không thiết lập Swipt và không công bố API của Swipt",
     "noSetupAPI": "không công bố API lên mạng cục bộ",
-    "noSetupPair": "không ghép đôi Swipt trên iOS",
     "passcodeType": "pin (4 hoặc 6 chữ số, mặc định), numeric hoặc alphanumeric",
     "sideloadPasscodeType": "pin (mặc định), numeric hoặc alphanumeric trên iOS; pin, pattern, password hoặc none trên Android",
     "team": "ID nhóm Apple, bắt buộc trên iOS nếu có nhiều nhóm"
@@ -412,6 +407,7 @@
     "looking": "đang tìm Swipt trên các thiết bị",
     "needsMacOS": "Việc cài đặt hoặc cập nhật Swipt trên iOS cần macOS; hãy cài đặt Swipt từ máy Mac, rồi thiết lập tại đây bằng \"swipt sideload setup\".",
     "needsPrivilege": "Hãy thiết lập Shizuku hoặc quyền root trong Swipt trên {{device}} để hoàn tất khởi động.",
+    "needsSwipDebug": "Hãy hoàn tất thiết lập SwipDebug trong Swipt trên {{device}}.",
     "noAccount": "Xcode không có tài khoản; hãy đăng nhập tại {{accounts}} hoặc chọn nhóm bằng --team ID",
     "noAccountForTeam": "Xcode không có tài khoản cho nhóm {{team}}; hãy đăng nhập bằng Tài khoản Apple của nhóm tại {{accounts}}.",
     "noCertificate": "Xcode không có chứng chỉ phát triển; hãy thêm chứng chỉ tại {{accounts}} › Manage Certificates hoặc chọn nhóm bằng --team ID",
@@ -425,9 +421,6 @@
     "notInstalledHint": "Swipt chưa được cài đặt trên {{device}}; hãy cài đặt bằng \"swipt sideload install\".",
     "notOnNetwork": "Không tìm thấy {{device}} trên mạng cục bộ; hãy tìm các URL API của thiết bị trong Swipt > Nhà phát triển > Mạng cục bộ.",
     "opening": "đang mở Swipt trên {{device}}",
-    "openingSettings": "đang mở Cài đặt trên {{device}}",
-    "opensAfterUnlock": "Ứng dụng sẽ mở khi {{device}} được mở khóa.",
-    "pairingFailed": "Ghép đôi không thành công nên Swipt sẽ ghép đôi trong Cài đặt: {{error}}",
     "preparingDiskImage": "đang chuẩn bị ảnh đĩa nhà phát triển trên {{device}}",
     "preparingSigning": "đang chuẩn bị ký cho Swipt với nhóm {{team}} thông qua Xcode",
     "removed": "đã xóa {{build}} khỏi {{device}}",
@@ -441,7 +434,6 @@
     "trusting": "đang tin cậy {{developer}} trong Cài đặt",
     "unlockPrompt": "Hãy mở khóa thiết bị để tiếp tục.",
     "unlocking": "đang mở khóa thiết bị",
-    "untrusted": "Nhà phát triển của ứng dụng chưa được tin cậy; hãy tin cậy nhà phát triển trong trang Cài đặt đang mở trên {{device}}, rồi mở Swipt.",
     "upToDate": "{{build}} trên {{device}} đã là {{release}}.",
     "updated": "Đã cập nhật {{build}} trên {{device}}.",
     "waiting": "đang chờ {{device}}",

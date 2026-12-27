@@ -63,10 +63,6 @@
         "description": "Afegeix un dispositiu amb l’URL; cal fer-ho si és remot o requereix un token"
       },
       "description": "Gestiona els dispositius i llegeix-ne els registres",
-      "jit": {
-        "description": "Activa JIT per a una app en execució",
-        "enabled": "JIT activat per a {{bundleId}}"
-      },
       "list": {
         "all": "llista també els dispositius fora de línia",
         "description": "Llista els dispositius i afegeix els que es trobin a la xarxa local"
@@ -280,7 +276,6 @@
     "nightly": "utilitza la compilació nightly",
     "noSetup": "sense configurar l’app Swipt ni publicar-ne l’API",
     "noSetupAPI": "sense publicar l’API a la xarxa local",
-    "noSetupPair": "sense enllaçar l’app Swipt a l’iOS",
     "passcodeType": "pin (4 o 6 dígits, per omissió), numeric o alphanumeric",
     "sideloadPasscodeType": "pin (per omissió), numeric o alphanumeric a l’iOS; pin, pattern, password o none a l’Android",
     "team": "ID d’equip d’Apple, obligatori a l’iOS si n’hi ha més d’un"
@@ -416,6 +411,7 @@
     "looking": "buscant l’app Swipt als dispositius",
     "needsMacOS": "Per instal·lar o actualitzar l’app Swipt a l’iOS cal el macOS; instal·la-la des d’un Mac i després configura-la aquí amb \"swipt sideload setup\".",
     "needsPrivilege": "Configura Shizuku o l’accés root a Swipt a {{device}} per acabar d’iniciar-la.",
+    "needsSwipDebug": "Acaba de configurar l’app SwipDebug a Swipt al dispositiu {{device}}.",
     "noAccount": "L’Xcode no té cap compte; inicia la sessió a {{accounts}} o selecciona un equip amb --team ID",
     "noAccountForTeam": "L’Xcode no té cap compte de l’equip {{team}}; inicia la sessió amb el seu compte d’Apple a {{accounts}}.",
     "noCertificate": "L’Xcode no té cap certificat de desenvolupament; afegeix-ne un a {{accounts}} › Manage Certificates o selecciona un equip amb --team ID",
@@ -429,9 +425,6 @@
     "notInstalledHint": "L’app Swipt no està instal·lada al dispositiu {{device}}; instal·la-la amb \"swipt sideload install\".",
     "notOnNetwork": "No s’ha trobat {{device}} a la xarxa local; trobaràs els URL de la seva API a Swipt › Desenvolupador › Xarxa local.",
     "opening": "obrint l’app Swipt al dispositiu {{device}}",
-    "openingSettings": "obrint Configuració al dispositiu {{device}}",
-    "opensAfterUnlock": "S’obrirà quan es desbloquegi el dispositiu {{device}}.",
-    "pairingFailed": "L’enllaç ha fallat, de manera que l’app Swipt s’enllaçarà a Configuració: {{error}}",
     "preparingDiskImage": "preparant la imatge de disc de desenvolupador al dispositiu {{device}}",
     "preparingSigning": "preparant la signatura de l’app Swipt amb l’equip {{team}} mitjançant l’Xcode",
     "removed": "s’ha eliminat {{build}} del dispositiu {{device}}",
@@ -445,7 +438,6 @@
     "trusting": "confiant en {{developer}} a Configuració",
     "unlockPrompt": "Desbloqueja el dispositiu per continuar.",
     "unlocking": "desbloquejant el dispositiu",
-    "untrusted": "Encara no confies en el desenvolupador; confia-hi a la pàgina de Configuració oberta al dispositiu {{device}} i després obre l’app Swipt.",
     "upToDate": "{{build}} del dispositiu {{device}} ja és {{release}}.",
     "updated": "{{build}} s’ha actualitzat al dispositiu {{device}}.",
     "waiting": "esperant el dispositiu {{device}}",

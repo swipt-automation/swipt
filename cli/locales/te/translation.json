@@ -59,10 +59,6 @@
         "description": "URL ద్వారా డివైజ్‌ను జోడించండి; అది రిమోట్‌గా ఉన్నప్పుడు లేదా టోకెన్ అవసరమైనప్పుడు ఇది అవసరం"
       },
       "description": "డివైజ్‌లను మేనేజ్ చేయండి, వాటి లాగ్‌లను చదవండి",
-      "jit": {
-        "description": "రన్ అవుతున్న యాప్ కోసం JITని ఎనేబుల్ చేయండి",
-        "enabled": "{{bundleId}} కోసం JIT ఎనేబుల్ చేయబడింది"
-      },
       "list": {
         "all": "ఆఫ్‌లైన్ డివైజ్‌లను కూడా లిస్ట్ చేయండి",
         "description": "డివైజ్‌లను లిస్ట్ చేసి, లోకల్ నెట్‌వర్క్‌లో కనుగొన్నవాటిని జోడించండి"
@@ -276,7 +272,6 @@
     "nightly": "nightly బిల్డ్‌ను ఉపయోగించండి",
     "noSetup": "Swiptను సెటప్ చేయవద్దు లేదా దాని APIని పబ్లిష్ చేయవద్దు",
     "noSetupAPI": "లోకల్ నెట్‌వర్క్‌కు APIని పబ్లిష్ చేయవద్దు",
-    "noSetupPair": "iOSలో Swiptను పెయిర్ చేయవద్దు",
     "passcodeType": "pin (4 లేదా 6 అంకెలు, డిఫాల్ట్), numeric లేదా alphanumeric",
     "sideloadPasscodeType": "iOSలో pin (డిఫాల్ట్), numeric లేదా alphanumeric; Androidలో pin, pattern, password లేదా none",
     "team": "Apple టీమ్ ID, iOSలో ఒకటి కంటే ఎక్కువ ఉంటే అవసరం"
@@ -412,6 +407,7 @@
     "looking": "డివైజ్‌లలో Swipt కోసం వెతుకుతోంది",
     "needsMacOS": "iOSలో Swiptను ఇన్‌స్టాల్ లేదా అప్‌డేట్ చేయడానికి macOS అవసరం; Mac నుండి దాన్ని ఇన్‌స్టాల్ చేసి, ఆపై \"swipt sideload setup\"తో ఇక్కడ సెటప్ చేయండి.",
     "needsPrivilege": "ప్రారంభించడం పూర్తి చేయడానికి {{device}}లోని Swiptలో Shizuku లేదా rootను సెటప్ చేయండి.",
+    "needsSwipDebug": "{{device}}లోని Swiptలో SwipDebugను సెటప్ చేయడం పూర్తి చేయండి.",
     "noAccount": "Xcodeలో అకౌంట్ లేదు; {{accounts}}లో సైన్ ఇన్ చేయండి, లేదా --team IDతో టీమ్‌ను ఎంచుకోండి",
     "noAccountForTeam": "{{team}} టీమ్ కోసం Xcodeలో అకౌంట్ లేదు; {{accounts}}లో దాని Apple అకౌంట్‌తో సైన్ ఇన్ చేయండి.",
     "noCertificate": "Xcodeలో డెవలప్‌మెంట్ సర్టిఫికెట్ లేదు; {{accounts}} › Manage Certificatesలో ఒకటి జోడించండి, లేదా --team IDతో టీమ్‌ను ఎంచుకోండి",
@@ -425,9 +421,6 @@
     "notInstalledHint": "{{device}}లో Swipt ఇన్‌స్టాల్ చేయబడలేదు; \"swipt sideload install\"తో దాన్ని ఇన్‌స్టాల్ చేయండి.",
     "notOnNetwork": "లోకల్ నెట్‌వర్క్‌లో {{device}} కనుగొనబడలేదు; దాని API URLలను Swipt › ‘డెవలపర్’ › ‘లోకల్ నెట్‌వర్క్’లో చూడండి.",
     "opening": "{{device}}లో Swipt తెరవబడుతోంది",
-    "openingSettings": "{{device}}లో ‘సెట్టింగ్స్’ తెరవబడుతోంది",
-    "opensAfterUnlock": "{{device}} అన్‌లాక్ అయిన తర్వాత ఇది తెరుచుకుంటుంది.",
-    "pairingFailed": "పెయిరింగ్ విఫలమైంది, కాబట్టి Swipt బదులుగా ‘సెట్టింగ్స్’లో పెయిర్ అవుతుంది: {{error}}",
     "preparingDiskImage": "{{device}}లో డెవలపర్ డిస్క్ ఇమేజ్ సిద్ధం చేయబడుతోంది",
     "preparingSigning": "Xcode ద్వారా {{team}} టీమ్‌తో Swipt కోసం సైనింగ్ సిద్ధం చేయబడుతోంది",
     "removed": "{{device}} నుండి {{build}} తీసివేయబడింది",
@@ -441,7 +434,6 @@
     "trusting": "‘సెట్టింగ్స్’లో {{developer}}ను విశ్వసించడం జరుగుతోంది",
     "unlockPrompt": "కొనసాగించడానికి డివైజ్‌ను అన్‌లాక్ చేయండి.",
     "unlocking": "డివైజ్ అన్‌లాక్ అవుతోంది",
-    "untrusted": "దీని డెవలపర్‌ను ఇంకా విశ్వసించలేదు; {{device}}లో తెరిచిన ‘సెట్టింగ్స్’ పేజీలో విశ్వసించి, ఆపై Swiptను తెరవండి.",
     "upToDate": "{{device}}లోని {{build}} ఇప్పటికే {{release}}.",
     "updated": "{{device}}లో {{build}} అప్‌డేట్ చేయబడింది.",
     "waiting": "{{device}} కోసం వేచి ఉంది",

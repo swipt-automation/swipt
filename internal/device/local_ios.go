@@ -3,16 +3,11 @@
 package device
 
 import (
-	"context"
 	"net"
 	"sync/atomic"
 
-	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
-	"github.com/swipt-automation/swipt/internal/coredevice/debugserver"
-	"github.com/swipt-automation/swipt/internal/fault"
+	"github.com/swipt-automation/libcoredevice"
 )
 
 type iosLocalBackend struct {
@@ -45,12 +40,4 @@ func (b *iosLocalBackend) Close() error {
 	b.end(nil, net.ErrClosed)
 	b.closeLocation()
 	return nil
-}
-
-func (b *iosLocalBackend) OpenAX(ctx context.Context, display func() int, pushed func(accessibility.Push)) (*accessibility.Client, error) {
-	return accessibility.OpenLocal(ctx, display, pushed), nil
-}
-
-func (b *iosLocalBackend) AttachJIT(context.Context, uint64) (*debugserver.JIT, error) {
-	return nil, E.Extend(fault.ErrUnsupported, "JIT cannot be enabled by Swipt running on the device itself")
 }

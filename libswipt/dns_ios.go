@@ -2,12 +2,30 @@
 
 package libSwipt
 
+/*
+#cgo LDFLAGS: -lresolv
+#include <netdb.h>
+#include <resolv.h>
+
+static int swipt_dns_server(uint32_t index, char *host, char *port) {
+	struct __res_state state = {0};
+	if (res_ninit(&state) != 0) return -1;
+	union res_sockaddr_union servers[MAXNS];
+	int count = res_getservers(&state, servers, MAXNS);
+	res_ndestroy(&state);
+	if (count <= 0) return 0;
+	struct sockaddr *address = (struct sockaddr *)&servers[index % count];
+	return getnameinfo(address, address->sa_len, host, NI_MAXHOST, port, NI_MAXSERV,
+		NI_NUMERICHOST | NI_NUMERICSERV) == 0 ? 1 : -1;
+}
+*/
+import "C"
+
 import (
 	"context"
 	"net"
 	"sync/atomic"
 
-	"github.com/sagernet/sing-tun/dnsinfo"
 	E "github.com/sagernet/sing/common/exceptions"
 )
 
@@ -18,14 +36,14 @@ func init() {
 }
 
 func dialSystemDNS(ctx context.Context, network, _ string) (net.Conn, error) {
-	configuration := dnsinfo.Copy()
-	if configuration == nil {
+	var host [C.NI_MAXHOST]C.char
+	var port [C.NI_MAXSERV]C.char
+	switch C.swipt_dns_server(C.uint32_t(dnsServerIndex.Add(1)), &host[0], &port[0]) {
+	case -1:
 		return nil, E.New("dns: read the system DNS configuration")
-	}
-	servers := configuration.Select(0).Servers
-	if len(servers) == 0 {
+	case 0:
 		return nil, E.New("dns: the system has no DNS server")
 	}
 	var dialer net.Dialer
-	return dialer.DialContext(ctx, network, servers[dnsServerIndex.Add(1)%uint32(len(servers))].String())
+	return dialer.DialContext(ctx, network, net.JoinHostPort(C.GoString(&host[0]), C.GoString(&port[0])))
 }

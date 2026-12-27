@@ -59,10 +59,6 @@
         "description": "Eszköz hozzáadása az URL-címe alapján; távoli vagy tokent igénylő eszköz esetén szükséges"
       },
       "description": "Eszközök kezelése és naplóik olvasása",
-      "jit": {
-        "description": "JIT bekapcsolása egy futó apphoz",
-        "enabled": "JIT bekapcsolva: {{bundleId}}"
-      },
       "list": {
         "all": "offline eszközök listázása is",
         "description": "Eszközök listázása a helyi hálózaton talált eszközök hozzáadásával"
@@ -276,7 +272,6 @@
     "nightly": "nightly build használata",
     "noSetup": "a Swipt beállítása és az API közzététele nélkül",
     "noSetupAPI": "az API helyi hálózaton való közzététele nélkül",
-    "noSetupPair": "a Swipt párosítása nélkül iOS-en",
     "passcodeType": "pin (4 vagy 6 számjegy, alapértelmezett), numeric vagy alphanumeric",
     "sideloadPasscodeType": "pin (alapértelmezett), numeric vagy alphanumeric iOS-en; pin, pattern, password vagy none Androidon",
     "team": "Apple-csapatazonosító, iOS-en több csapat esetén kötelező"
@@ -412,6 +407,7 @@
     "looking": "a Swipt keresése az eszközökön",
     "needsMacOS": "A Swipt iOS-re történő telepítéséhez vagy frissítéséhez macOS szükséges; telepítse egy Macről, majd állítsa be itt a \"swipt sideload setup\" paranccsal.",
     "needsPrivilege": "Állítsa be a Shizukut vagy a root-hozzáférést a Swiptben a(z) {{device}} eszközön az indítás befejezéséhez.",
+    "needsSwipDebug": "Fejezze be a SwipDebug beállítását a Swiptben a(z) {{device}} eszközön.",
     "noAccount": "Az Xcode-ban nincs fiók; jelentkezzen be itt: {{accounts}}, vagy válasszon csapatot a --team ID kapcsolóval",
     "noAccountForTeam": "Az Xcode-ban nincs fiók a(z) {{team}} csapathoz; jelentkezzen be a csapat Apple-fiókjával itt: {{accounts}}.",
     "noCertificate": "Az Xcode-ban nincs fejlesztési tanúsítvány; adjon hozzá egyet itt: {{accounts}} › Manage Certificates, vagy válasszon csapatot a --team ID kapcsolóval",
@@ -425,9 +421,6 @@
     "notInstalledHint": "A Swipt nincs telepítve a(z) {{device}} eszközön; telepítse a \"swipt sideload install\" paranccsal.",
     "notOnNetwork": "A(z) {{device}} nem található a helyi hálózaton; az API-URL-jeit a Swipt › Fejlesztő › Helyi hálózat helyen találja.",
     "opening": "a Swipt megnyitása a(z) {{device}} eszközön",
-    "openingSettings": "a Beállítások megnyitása a(z) {{device}} eszközön",
-    "opensAfterUnlock": "A(z) {{device}} eszköz feloldása után nyílik meg.",
-    "pairingFailed": "A párosítás sikertelen, ezért a Swipt inkább a Beállításokban párosít: {{error}}",
     "preparingDiskImage": "a fejlesztői lemezkép előkészítése a(z) {{device}} eszközön",
     "preparingSigning": "a Swipt aláírásának előkészítése a(z) {{team}} csapattal az Xcode segítségével",
     "removed": "a {{build}} eltávolítva a(z) {{device}} eszközről",
@@ -441,7 +434,6 @@
     "trusting": "a(z) {{developer}} fejlesztő megbízhatónak jelölése a Beállításokban",
     "unlockPrompt": "A folytatáshoz oldja fel az eszközt.",
     "unlocking": "az eszköz feloldása",
-    "untrusted": "A fejlesztő még nem megbízható; jelölje megbízhatónak a(z) {{device}} eszközön megnyílt Beállításokban, majd nyissa meg a Swipt appot.",
     "upToDate": "A(z) {{device}} eszközön lévő {{build}} már a(z) {{release}} kiadás.",
     "updated": "A {{build}} frissítve a(z) {{device}} eszközön.",
     "waiting": "várakozás a(z) {{device}} eszközre",

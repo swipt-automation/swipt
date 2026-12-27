@@ -17,7 +17,6 @@ import (
 
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/swipt-automation/swipt/internal/computer"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/log"
 	"github.com/swipt-automation/swipt/internal/usbmuxd"
@@ -40,7 +39,7 @@ var errorCodes = []struct {
 	{"device_not_listed", computer.ErrDeviceNotListed},
 	{"usbmuxd_unavailable", usbmuxd.ErrUnavailable},
 	{"locked", device.ErrLocked},
-	{"untrusted", apps.ErrUntrusted},
+	{"launch_security", device.ErrLaunchSecurity},
 	{"driver_running", computer.ErrRunning},
 }
 
@@ -154,7 +153,6 @@ func jsonCommand(use string, args cobra.PositionalArgs, run action) *cobra.Comma
 }
 
 func deviceCommand() *cobra.Command {
-	var payloadURL string
 	var query bool
 	group := &cobra.Command{Use: "device", Hidden: true}
 	group.PersistentFlags().StringVarP(&udid, "device", "d", "", "")
@@ -213,10 +211,9 @@ func deviceCommand() *cobra.Command {
 	onDevice("uninstall BUNDLE_ID", cobra.ExactArgs(1), func(ctx context.Context, session *computer.Session, args []string) (any, error) {
 		return nil, session.Uninstall(ctx, args[0])
 	})
-	launch := onDevice("launch BUNDLE_ID [-- ARGUMENTS...]", cobra.MinimumNArgs(1), func(ctx context.Context, session *computer.Session, args []string) (any, error) {
-		return nil, session.Launch(ctx, args[0], payloadURL, args[1:])
+	onDevice("launch BUNDLE_ID [-- ARGUMENTS...]", cobra.MinimumNArgs(1), func(ctx context.Context, session *computer.Session, args []string) (any, error) {
+		return nil, session.Launch(ctx, args[0], args[1:])
 	})
-	launch.Flags().StringVar(&payloadURL, "payload-url", "", "")
 	onDevice("terminate BUNDLE_ID", cobra.ExactArgs(1), func(ctx context.Context, session *computer.Session, args []string) (any, error) {
 		return nil, session.Terminate(ctx, args[0])
 	})
@@ -228,9 +225,6 @@ func deviceCommand() *cobra.Command {
 	})
 	onDevice("configure BUNDLE_ID NAME", cobra.ExactArgs(2), func(ctx context.Context, session *computer.Session, args []string) (any, error) {
 		return nil, session.Configure(ctx, args[0], args[1])
-	})
-	onDevice("pair BUNDLE_ID PATH", cobra.ExactArgs(2), func(ctx context.Context, session *computer.Session, args []string) (any, error) {
-		return nil, session.Pair(ctx, args[0], args[1])
 	})
 	inContainer("has BUNDLE_ID PATH", cobra.ExactArgs(2), func(ctx context.Context, container *computer.Container, args []string) (any, error) {
 		return container.Has(ctx, args[0])

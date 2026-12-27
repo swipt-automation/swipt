@@ -10,8 +10,8 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
-	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
+	"github.com/swipt-automation/libcoredevice/apps"
+	"github.com/swipt-automation/libcoredevice/instruments"
 	"github.com/swipt-automation/swipt/internal/fault"
 )
 
@@ -105,10 +105,6 @@ func (p *Phone) Processes(ctx context.Context) ([]Process, error) {
 	}), nil
 }
 
-func appDirectory(executable string) string {
-	return strings.TrimPrefix(path.Dir(executable), "/private")
-}
-
 func (c *conn) listUsage(ctx context.Context, withApps bool) usageListing {
 	var listing usageListing
 	listing.processes, listing.err = c.backend.ListProcesses(ctx)
@@ -120,12 +116,7 @@ func (c *conn) listUsage(ctx context.Context, withApps bool) usageListing {
 		listing.err = err
 		return listing
 	}
-	listing.bundles = make(map[string]string, len(installed))
-	for _, app := range installed {
-		if app.Path != "" {
-			listing.bundles[strings.TrimPrefix(app.Path, "/private")] = app.BundleID
-		}
-	}
+	listing.bundles = indexApps(installed)
 	return listing
 }
 

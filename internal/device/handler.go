@@ -29,7 +29,6 @@ func (h *viewerHandler) SessionStarted(session *rfb.ServerSession) {
 	s := h.connection()
 	release := s.hold()
 	context.AfterFunc(session.Context(), release)
-	s.notify(func(observer Observer) { observer.ViewerConnected(session) })
 	s.input.viewerConnected(session)
 }
 
@@ -37,7 +36,6 @@ func (h *viewerHandler) SessionEnded(session *rfb.ServerSession, err error) {
 	s := h.connection()
 	s.input.sessionEnded(session)
 	s.clip.sharing(session, false)
-	s.notify(func(observer Observer) { observer.ViewerDisconnected(session, err) })
 }
 
 func (h *viewerHandler) HandleEvent(session *rfb.ServerSession, event rfb.ViewerEvent) {

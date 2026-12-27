@@ -59,10 +59,6 @@
         "description": "Lisää laite sen URL-osoitteella; tarvitaan, jos laite on etälaite tai vaatii tunnuksen"
       },
       "description": "Hallitse laitteita ja lue niiden lokeja",
-      "jit": {
-        "description": "Ota JIT käyttöön käynnissä olevalle apille",
-        "enabled": "JIT otettu käyttöön: {{bundleId}}"
-      },
       "list": {
         "all": "näytä myös laitteet, joihin ei ole yhteyttä",
         "description": "Näytä laitteet ja lisää lähiverkosta löydetyt laitteet"
@@ -276,7 +272,6 @@
     "nightly": "käytä nightly-koontiversiota",
     "noSetup": "älä määritä Swiptiä äläkä julkaise sen API:a",
     "noSetupAPI": "älä julkaise API:a lähiverkkoon",
-    "noSetupPair": "älä muodosta Swiptille paria iOS:ssä",
     "passcodeType": "pin (4 tai 6 numeroa, oletus), numeric tai alphanumeric",
     "sideloadPasscodeType": "pin (oletus), numeric tai alphanumeric iOS:ssä; pin, pattern, password tai none Androidissa",
     "team": "Applen tiimin ID, pakollinen iOS:ssä, jos tiimejä on useampi"
@@ -412,6 +407,7 @@
     "looking": "etsitään Swiptiä laitteista",
     "needsMacOS": "Swiptin asentaminen tai päivittäminen iOS:ään vaatii macOS:n; asenna Swipt Macilta ja määritä se sitten täällä komennolla \"swipt sideload setup\".",
     "needsPrivilege": "Viimeistele Swiptin käynnistys määrittämällä Shizuku tai root Swiptissä laitteessa {{device}}.",
+    "needsSwipDebug": "Viimeistele SwipDebugin määritys Swiptissä laitteessa {{device}}.",
     "noAccount": "Xcodessa ei ole tiliä; kirjaudu sisään kohdassa {{accounts}} tai valitse tiimi valinnalla --team ID",
     "noAccountForTeam": "Xcodessa ei ole tiimin {{team}} tiliä; kirjaudu sisään tiimin Apple-tilillä kohdassa {{accounts}}.",
     "noCertificate": "Xcodessa ei ole kehitysvarmennetta; lisää varmenne kohdassa {{accounts}} › Manage Certificates tai valitse tiimi valinnalla --team ID",
@@ -425,9 +421,6 @@
     "notInstalledHint": "Swiptiä ei ole asennettu laitteeseen {{device}}; asenna se komennolla \"swipt sideload install\".",
     "notOnNetwork": "Laitetta {{device}} ei löytynyt lähiverkosta; sen API-URL-osoitteet löytyvät kohdasta Swipt › Kehittäjä › Lähiverkko.",
     "opening": "avataan Swipt laitteessa {{device}}",
-    "openingSettings": "avataan Asetukset laitteessa {{device}}",
-    "opensAfterUnlock": "Se avautuu, kun laitteen {{device}} lukitus avataan.",
-    "pairingFailed": "Parin muodostaminen epäonnistui, joten Swipt tekee parin sen sijaan Asetuksissa: {{error}}",
     "preparingDiskImage": "valmistellaan kehittäjän levykuvaa laitteessa {{device}}",
     "preparingSigning": "valmistellaan Swiptin allekirjoitusta tiimillä {{team}} Xcoden kautta",
     "removed": "{{build}} poistettu laitteesta {{device}}",
@@ -441,7 +434,6 @@
     "trusting": "merkitään kehittäjä {{developer}} luotetuksi Asetuksissa",
     "unlockPrompt": "Jatka avaamalla laitteen lukitus.",
     "unlocking": "avataan laitteen lukitus",
-    "untrusted": "Sen kehittäjään ei vielä luoteta; luota siihen laitteessa {{device}} avatulla Asetukset-sivulla ja avaa sitten Swipt.",
     "upToDate": "Laitteessa {{device}} oleva {{build}} on jo {{release}}.",
     "updated": "{{build}} on päivitetty laitteessa {{device}}.",
     "waiting": "odotetaan laitetta {{device}}",

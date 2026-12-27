@@ -225,6 +225,11 @@ declare module "@swipt/api/swiplet" {
     readonly signal: AbortSignal;
   }
 
+  export interface ServiceContext extends RunContext {
+    /** @available apiLevel 10 */
+    disable(): void;
+  }
+
   export interface ActionContext extends RunContext {
     readonly caller: ActionCaller;
   }
@@ -268,7 +273,7 @@ declare module "@swipt/api/swiplet" {
   export function defineExtension<
     Actions extends Record<string, Action<any, any>> = {},
   >(definition: {
-    run(context: RunContext): Promise<void>;
+    run(context: ServiceContext): Promise<void>;
     readonly actions?: Actions;
   }): Extension<Actions, true>;
   export function defineExtension<

@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku nie je spustené</string>
     <string name="privilege_shizuku_not_allowed">Aplikácia Swipt nemá povolené používať Shizuku</string>
     <string name="privilege_shizuku_root">Shizuku beží ako root</string>
-    <string name="privilege_root_denied">Aplikácii Swipt bol odmietnutý prístup root</string>
+    <string name="privilege_root_not_granted">Aplikácia Swipt nemá prístup root</string>
     <string name="privilege_exited">Služba zariadenia sa zastavila</string>
     <string name="privilege_open_shizuku">Otvoriť Shizuku</string>
     <string name="privilege_get_shizuku">Stiahnuť Shizuku</string>

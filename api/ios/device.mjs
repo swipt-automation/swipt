@@ -17,6 +17,5 @@ export const ioRegistry = undefined;
 export const installedApplications = outside;
 export const applicationIcon = outside;
 export const launchApplication = outside;
-export const enableJIT = outside;
 export const pasteboard = undefined;
 export const simulatedLocation = undefined;

@@ -59,10 +59,6 @@
         "description": "Добави устройство по URL; необходимо е, когато устройството е отдалечено или изисква токен"
       },
       "description": "Управлявай устройствата и чети регистрите им",
-      "jit": {
-        "description": "Активирай JIT за работещо приложение",
-        "enabled": "JIT е активиран за {{bundleId}}"
-      },
       "list": {
         "all": "покажи и устройствата, които са офлайн",
         "description": "Покажи устройствата, като добавиш откритите в локалната мрежа"
@@ -276,7 +272,6 @@
     "nightly": "използвай нощна версия",
     "noSetup": "не настройвай Swipt и не публикувай неговия API",
     "noSetupAPI": "не публикувай API в локалната мрежа",
-    "noSetupPair": "не сдвоявай Swipt в iOS",
     "passcodeType": "pin (4 или 6 цифри, по подразбиране), numeric или alphanumeric",
     "sideloadPasscodeType": "pin (по подразбиране), numeric или alphanumeric в iOS; pin, pattern, password или none в Android",
     "team": "ID на екип на Apple, задължително в iOS при повече от един екип"
@@ -412,6 +407,7 @@
     "looking": "търсене на Swipt на устройствата",
     "needsMacOS": "Инсталирането или актуализирането на Swipt в iOS изисква macOS; инсталирайте го от Mac, след което го настройте тук със \"swipt sideload setup\".",
     "needsPrivilege": "Настройте Shizuku или root в Swipt на {{device}}, за да завършите стартирането му.",
+    "needsSwipDebug": "Завършете настройването на SwipDebug в Swipt на {{device}}.",
     "noAccount": "В Xcode няма акаунт; влезте в {{accounts}} или изберете екип с --team ID",
     "noAccountForTeam": "В Xcode няма акаунт за екип {{team}}; влезте със съответния Apple акаунт в {{accounts}}.",
     "noCertificate": "В Xcode няма сертификат за разработка; добавете такъв в {{accounts}} › Manage Certificates или изберете екип с --team ID",
@@ -425,9 +421,6 @@
     "notInstalledHint": "Swipt не е инсталиран на {{device}}; инсталирайте го със \"swipt sideload install\".",
     "notOnNetwork": "{{device}} не е намерено в локалната мрежа; URL адресите на API ще намерите в Swipt › Разработчик › Локална мрежа.",
     "opening": "отваряне на Swipt на {{device}}",
-    "openingSettings": "отваряне на Настройки на {{device}}",
-    "opensAfterUnlock": "Ще се отвори след отключване на {{device}}.",
-    "pairingFailed": "Неуспешно сдвояване, затова Swipt ще се сдвои в Настройки: {{error}}",
     "preparingDiskImage": "подготовка на дисковия образ за разработчици на {{device}}",
     "preparingSigning": "подготовка на подписването на Swipt с екип {{team}} чрез Xcode",
     "removed": "{{build}} е премахнат от {{device}}",
@@ -441,7 +434,6 @@
     "trusting": "доверяване на {{developer}} в Настройки",
     "unlockPrompt": "Отключете устройството, за да продължите.",
     "unlocking": "отключване на устройството",
-    "untrusted": "Разработчикът му все още не е доверен; потвърдете доверието на страницата в Настройки, отворена на {{device}}, след което отворете Swipt.",
     "upToDate": "{{build}} на {{device}} вече е {{release}}.",
     "updated": "{{build}} е актуализиран на {{device}}.",
     "waiting": "изчакване на {{device}}",

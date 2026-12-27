@@ -34,6 +34,11 @@ export interface RunContext {
   readonly signal: AbortSignal;
 }
 
+export interface ServiceContext extends RunContext {
+  /** @available apiLevel 10 */
+  disable(): void;
+}
+
 export interface ActionContext extends RunContext {
   readonly caller: ActionCaller;
 }
@@ -77,7 +82,7 @@ export declare function defineAction<
 export declare function defineExtension<
   Actions extends Record<string, Action<any, any>> = {},
 >(definition: {
-  run(context: RunContext): Promise<void>;
+  run(context: ServiceContext): Promise<void>;
   readonly actions?: Actions;
 }): Extension<Actions, true>;
 export declare function defineExtension<

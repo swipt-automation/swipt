@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku körs inte</string>
     <string name="privilege_shizuku_not_allowed">Swipt har inte tillåtelse att använda Shizuku</string>
     <string name="privilege_shizuku_root">Shizuku körs som root</string>
-    <string name="privilege_root_denied">Swipt nekades root-åtkomst</string>
+    <string name="privilege_root_not_granted">Swipt har inte root-åtkomst</string>
     <string name="privilege_exited">Enhetstjänsten avslutades</string>
     <string name="privilege_open_shizuku">Öppna Shizuku</string>
     <string name="privilege_get_shizuku">Hämta Shizuku</string>

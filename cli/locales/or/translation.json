@@ -59,10 +59,6 @@
         "description": "ଡିଭାଇସ୍‌କୁ ଏହାର URL ଦ୍ୱାରା ଯୋଡ଼ନ୍ତୁ; ଏହା ରିମୋଟ୍ ଥିଲେ କିମ୍ବା ଟୋକେନ୍ ଆବଶ୍ୟକ କଲେ ଏହା ଦରକାର"
       },
       "description": "ଡିଭାଇସ୍ ପରିଚାଳନା କରନ୍ତୁ ଏବଂ ସେଗୁଡ଼ିକର ଲଗ୍ ପଢ଼ନ୍ତୁ",
-      "jit": {
-        "description": "ଚାଲୁଥିବା ଆପ୍ ପାଇଁ JIT ସକ୍ଷମ କରନ୍ତୁ",
-        "enabled": "{{bundleId}} ପାଇଁ JIT ସକ୍ଷମ ହୋଇଛି"
-      },
       "list": {
         "all": "ଅଫ୍‌ଲାଇନ୍ ଡିଭାଇସ୍ ମଧ୍ୟ ତାଲିକାରେ ଦେଖାନ୍ତୁ",
         "description": "ଡିଭାଇସ୍ ତାଲିକା ଦେଖାନ୍ତୁ ଏବଂ ସ୍ଥାନୀୟ ନେଟ୍‌ୱର୍କ୍‌ରେ ମିଳିଥିବା ଡିଭାଇସ୍ ଯୋଡ଼ନ୍ତୁ"
@@ -276,7 +272,6 @@
     "nightly": "nightly ବିଲ୍ଡ୍ ବ୍ୟବହାର କରନ୍ତୁ",
     "noSetup": "Swipt ସେଟ୍ ଅପ୍ କରନ୍ତୁ ନାହିଁ କିମ୍ବା ଏହାର API ପ୍ରକାଶ କରନ୍ତୁ ନାହିଁ",
     "noSetupAPI": "ସ୍ଥାନୀୟ ନେଟ୍‌ୱର୍କ୍‌କୁ API ପ୍ରକାଶ କରନ୍ତୁ ନାହିଁ",
-    "noSetupPair": "iOS ରେ Swipt ପେୟାର୍ କରନ୍ତୁ ନାହିଁ",
     "passcodeType": "pin (4 କିମ୍ବା 6 ଅଙ୍କ, ଡିଫଲ୍ଟ), numeric କିମ୍ବା alphanumeric",
     "sideloadPasscodeType": "iOS ରେ pin (ଡିଫଲ୍ଟ), numeric କିମ୍ବା alphanumeric; Android ରେ pin, pattern, password କିମ୍ବା none",
     "team": "Apple ଟିମ୍ ID, iOS ରେ ଏକାଧିକ ଥିଲେ ଆବଶ୍ୟକ"
@@ -412,6 +407,7 @@
     "looking": "ଡିଭାଇସ୍‌ଗୁଡ଼ିକରେ Swipt ଖୋଜାଯାଉଛି",
     "needsMacOS": "iOS ରେ Swipt ଇନଷ୍ଟଲ୍ କିମ୍ବା ଅପଡେଟ୍ କରିବା ପାଇଁ macOS ଆବଶ୍ୟକ; ଏକ Mac ରୁ ଏହାକୁ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ, ତା’ପରେ \"swipt sideload setup\" ଦ୍ୱାରା ଏହାକୁ ଏଠାରେ ସେଟ୍ ଅପ୍ କରନ୍ତୁ।",
     "needsPrivilege": "ଆରମ୍ଭ ସମ୍ପୂର୍ଣ୍ଣ କରିବାକୁ {{device}} ରେ ଥିବା Swipt ରେ Shizuku କିମ୍ବା root ସେଟ୍ ଅପ୍ କରନ୍ତୁ।",
+    "needsSwipDebug": "{{device}} ରେ ଥିବା Swipt ରେ SwipDebug ସେଟ୍ ଅପ୍ କରିବା ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ।",
     "noAccount": "Xcode ରେ କୌଣସି ଆକାଉଣ୍ଟ୍ ନାହିଁ; {{accounts}} ରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ, କିମ୍ବା --team ID ଦ୍ୱାରା ଟିମ୍ ବାଛନ୍ତୁ",
     "noAccountForTeam": "ଟିମ୍ {{team}} ପାଇଁ Xcode ରେ କୌଣସି ଆକାଉଣ୍ଟ୍ ନାହିଁ; {{accounts}} ରେ ଏହାର Apple ଆକାଉଣ୍ଟ୍ ଦ୍ୱାରା ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।",
     "noCertificate": "Xcode ରେ କୌଣସି ଡେଭଲପମେଣ୍ଟ ସାର୍ଟିଫିକେଟ୍ ନାହିଁ; {{accounts}} › Manage Certificates ରେ ଗୋଟିଏ ଯୋଡ଼ନ୍ତୁ, କିମ୍ବା --team ID ଦ୍ୱାରା ଟିମ୍ ବାଛନ୍ତୁ",
@@ -425,9 +421,6 @@
     "notInstalledHint": "{{device}} ରେ Swipt ଇନଷ୍ଟଲ୍ ହୋଇନାହିଁ; \"swipt sideload install\" ଦ୍ୱାରା ଏହାକୁ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ।",
     "notOnNetwork": "ସ୍ଥାନୀୟ ନେଟ୍‌ୱର୍କ୍‌ରେ {{device}} ମିଳିଲା ନାହିଁ; ଏହାର API URL ପାଇଁ Swipt › ଡେଭଲପର୍ › ସ୍ଥାନୀୟ ନେଟ୍‌ୱର୍କ୍ ଦେଖନ୍ତୁ।",
     "opening": "{{device}} ରେ Swipt ଖୋଲାଯାଉଛି",
-    "openingSettings": "{{device}} ରେ ସେଟିଂସ୍ ଖୋଲାଯାଉଛି",
-    "opensAfterUnlock": "{{device}} ଅନଲକ୍ ହେଲେ ଏହା ଖୋଲିବ।",
-    "pairingFailed": "ପେୟାରିଂ ବିଫଳ ହେଲା, ତେଣୁ Swipt ଏହା ବଦଳରେ ସେଟିଂସ୍‌ରେ ପେୟାର୍ କରେ: {{error}}",
     "preparingDiskImage": "{{device}} ରେ ଡେଭଲପର୍ ଡିସ୍କ୍ ଇମେଜ୍ ପ୍ରସ୍ତୁତ କରାଯାଉଛି",
     "preparingSigning": "Xcode ମାଧ୍ୟମରେ ଟିମ୍ {{team}} ସହ Swipt ପାଇଁ ସାଇନିଂ ପ୍ରସ୍ତୁତ କରାଯାଉଛି",
     "removed": "{{device}} ରୁ {{build}} କାଢ଼ାଗଲା",
@@ -441,7 +434,6 @@
     "trusting": "ସେଟିଂସ୍‌ରେ {{developer}} ଙ୍କୁ ବିଶ୍ୱାସ କରାଯାଉଛି",
     "unlockPrompt": "ଜାରି ରଖିବାକୁ ଡିଭାଇସ୍ ଅନଲକ୍ କରନ୍ତୁ।",
     "unlocking": "ଡିଭାଇସ୍ ଅନଲକ୍ କରାଯାଉଛି",
-    "untrusted": "ଏହାର ଡେଭଲପର୍‌ଙ୍କୁ ଏଯାଏଁ ବିଶ୍ୱାସ କରାଯାଇନାହିଁ; {{device}} ରେ ଖୋଲିଥିବା ସେଟିଂସ୍ ପେଜ୍‌ରେ ବିଶ୍ୱାସ କରନ୍ତୁ, ତା’ପରେ Swipt ଖୋଲନ୍ତୁ।",
     "upToDate": "{{device}} ରେ ଥିବା {{build}} ପୂର୍ବରୁ {{release}} ଅଟେ।",
     "updated": "{{device}} ରେ {{build}} ଅପଡେଟ୍ ହେଲା।",
     "waiting": "{{device}} ପାଇଁ ଅପେକ୍ଷା କରାଯାଉଛି",

@@ -159,6 +159,7 @@ export function installWeb(
     setInterval,
     clearTimer: (id) => clearTimeout(id),
     finish: unavailable("finish"),
+    disableService: unavailable("disableService"),
     emit: unavailable("emit"),
     show: unavailable("show"),
     match: unavailable("match"),

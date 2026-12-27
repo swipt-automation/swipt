@@ -17,6 +17,7 @@ import (
 	"github.com/swipt-automation/swipt/internal/automation"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/graphics"
+	"github.com/swipt-automation/swipt/internal/jsc"
 	"github.com/swipt-automation/swipt/internal/log"
 )
 
@@ -114,10 +115,13 @@ func Run(ctx context.Context, options Options) error {
 	pairer := newRemotePairer(ctx, deviceLogger)
 	defer pairer.Close()
 	connection := device.New(device.Options{
-		Name:               name,
-		Connect:            pairer.connect(options.UDID),
-		Logger:             deviceLogger,
-		Observer:           observer{},
+		Name:    name,
+		Connect: pairer.connect(options.UDID),
+		Logger:  deviceLogger,
+		EnvironmentChanged: func(environment device.Environment) {
+			jsc.SetLanguages(environment.Languages)
+			jsc.SetTimeZone(environment.TimeZone)
+		},
 		DiskImageDirectory: diskImages,
 	})
 	if options.Passcode != "" {

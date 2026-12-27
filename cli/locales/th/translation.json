@@ -55,10 +55,6 @@
         "description": "เพิ่มอุปกรณ์ด้วย URL จำเป็นเมื่ออุปกรณ์อยู่ระยะไกลหรือต้องใช้โทเค็น"
       },
       "description": "จัดการอุปกรณ์และอ่านบันทึก",
-      "jit": {
-        "description": "เปิดใช้ JIT สำหรับแอปที่กำลังทำงาน",
-        "enabled": "เปิดใช้ JIT สำหรับ {{bundleId}} แล้ว"
-      },
       "list": {
         "all": "แสดงรายการอุปกรณ์ที่ออฟไลน์ด้วย",
         "description": "แสดงรายการอุปกรณ์ และเพิ่มอุปกรณ์ที่พบบนเครือข่ายในพื้นที่"
@@ -272,7 +268,6 @@
     "nightly": "ใช้บิลด์ nightly",
     "noSetup": "ไม่ตั้งค่า Swipt หรือเผยแพร่ API",
     "noSetupAPI": "ไม่เผยแพร่ API ไปยังเครือข่ายในพื้นที่",
-    "noSetupPair": "ไม่จับคู่ Swipt บน iOS",
     "passcodeType": "pin (4 หรือ 6 หลัก ค่าเริ่มต้น), numeric หรือ alphanumeric",
     "sideloadPasscodeType": "pin (ค่าเริ่มต้น), numeric หรือ alphanumeric บน iOS; pin, pattern, password หรือ none บน Android",
     "team": "ID ทีมของ Apple จำเป็นต้องระบุบน iOS หากมีมากกว่าหนึ่งทีม"
@@ -408,6 +403,7 @@
     "looking": "กำลังค้นหา Swipt บนอุปกรณ์",
     "needsMacOS": "การติดตั้งหรืออัปเดต Swipt บน iOS ต้องใช้ macOS ติดตั้งจาก Mac แล้วตั้งค่าที่นี่โดยใช้ \"swipt sideload setup\"",
     "needsPrivilege": "ตั้งค่า Shizuku หรือ root ใน Swipt บน {{device}} เพื่อเริ่มต้นใช้งานให้เสร็จสมบูรณ์",
+    "needsSwipDebug": "ตั้งค่า SwipDebug ใน Swipt บน {{device}} ให้เสร็จสมบูรณ์",
     "noAccount": "Xcode ไม่มีบัญชี ลงชื่อเข้าที่ {{accounts}} หรือเลือกทีมโดยใช้ --team ID",
     "noAccountForTeam": "Xcode ไม่มีบัญชีของทีม {{team}} ลงชื่อเข้าด้วยบัญชี Apple ของทีมที่ {{accounts}}",
     "noCertificate": "Xcode ไม่มีใบรับรองการพัฒนา เพิ่มใบรับรองที่ {{accounts}} › Manage Certificates หรือเลือกทีมโดยใช้ --team ID",
@@ -421,9 +417,6 @@
     "notInstalledHint": "ไม่ได้ติดตั้ง Swipt ไว้บน {{device}} ติดตั้งโดยใช้ \"swipt sideload install\"",
     "notOnNetwork": "ไม่พบ {{device}} บนเครือข่ายในพื้นที่ ดู URL ของ API ได้ที่ Swipt › นักพัฒนา › เครือข่ายในพื้นที่",
     "opening": "กำลังเปิด Swipt บน {{device}}",
-    "openingSettings": "กำลังเปิดแอปการตั้งค่าบน {{device}}",
-    "opensAfterUnlock": "จะเปิดเมื่อปลดล็อค {{device}} แล้ว",
-    "pairingFailed": "การจับคู่ล้มเหลว Swipt จึงจะจับคู่ในการตั้งค่าแทน: {{error}}",
     "preparingDiskImage": "กำลังเตรียมภาพดิสก์นักพัฒนาบน {{device}}",
     "preparingSigning": "กำลังเตรียมการเซ็นชื่อสำหรับ Swipt ด้วยทีม {{team}} ผ่าน Xcode",
     "removed": "ลบ {{build}} ออกจาก {{device}} แล้ว",
@@ -437,7 +430,6 @@
     "trusting": "กำลังเชื่อถือ {{developer}} ในการตั้งค่า",
     "unlockPrompt": "ปลดล็อคอุปกรณ์เพื่อดำเนินการต่อ",
     "unlocking": "กำลังปลดล็อคอุปกรณ์",
-    "untrusted": "ยังไม่ได้เชื่อถือนักพัฒนา เชื่อถือในหน้าการตั้งค่าที่เปิดอยู่บน {{device}} แล้วเปิด Swipt",
     "upToDate": "{{build}} บน {{device}} เป็น {{release}} อยู่แล้ว",
     "updated": "อัปเดต {{build}} บน {{device}} แล้ว",
     "waiting": "กำลังรอ {{device}}",

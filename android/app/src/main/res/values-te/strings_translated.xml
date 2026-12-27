@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku రన్ కావడం లేదు</string>
     <string name="privilege_shizuku_not_allowed">Shizukuను ఉపయోగించడానికి Swiptకు అనుమతి లేదు</string>
     <string name="privilege_shizuku_root">Shizuku రూట్‌గా రన్ అవుతోంది</string>
-    <string name="privilege_root_denied">Swiptకు రూట్ యాక్సెస్ నిరాకరించబడింది</string>
+    <string name="privilege_root_not_granted">Swiptకు రూట్ యాక్సెస్ లేదు</string>
     <string name="privilege_exited">డివైజ్ సర్వీస్ ఆగిపోయింది</string>
     <string name="privilege_open_shizuku">Shizukuను తెరవండి</string>
     <string name="privilege_get_shizuku">Shizukuను పొందండి</string>

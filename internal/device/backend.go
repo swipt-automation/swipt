@@ -5,15 +5,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
-	"github.com/swipt-automation/swipt/internal/coredevice/debugserver"
-	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
-	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
-	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/accessibility"
+	"github.com/swipt-automation/libcoredevice/apps"
+	"github.com/swipt-automation/libcoredevice/diagnostics"
+	"github.com/swipt-automation/libcoredevice/display"
+	"github.com/swipt-automation/libcoredevice/hid"
+	"github.com/swipt-automation/libcoredevice/instruments"
+	"github.com/swipt-automation/libcoredevice/pasteboard"
 	"github.com/swipt-automation/swipt/internal/screen"
 )
 
@@ -90,7 +89,6 @@ type backend interface {
 	ListProcesses(ctx context.Context) ([]apps.Process, error)
 	SignalProcess(ctx context.Context, pid uint64, signal syscall.Signal) (running bool, err error)
 	OpenSysmon(ctx context.Context, interval time.Duration, processAttributes, systemAttributes []string) (sysmonStream, error)
-	AttachJIT(ctx context.Context, pid uint64) (*debugserver.JIT, error)
 
 	SetLocation(ctx context.Context, latitude, longitude float64) error
 	ClearLocation(ctx context.Context) error

@@ -59,10 +59,6 @@
         "description": "Tilføj en enhed via dens URL; nødvendigt, når den er fjernforbundet eller kræver et token"
       },
       "description": "Administrer enhederne, og læs deres logfiler",
-      "jit": {
-        "description": "Aktivér JIT for en app, der kører",
-        "enabled": "JIT aktiveret for {{bundleId}}"
-      },
       "list": {
         "all": "vis også de enheder, der er offline",
         "description": "Vis enhederne, og tilføj dem, der findes på det lokale netværk"
@@ -276,7 +272,6 @@
     "nightly": "brug nightly-build",
     "noSetup": "undlad at konfigurere Swipt eller udgive API’et",
     "noSetupAPI": "undlad at udgive API’et på det lokale netværk",
-    "noSetupPair": "undlad at parre Swipt på iOS",
     "passcodeType": "pin (4 eller 6 cifre, standard), numeric eller alphanumeric",
     "sideloadPasscodeType": "pin (standard), numeric eller alphanumeric på iOS; pin, pattern, password eller none på Android",
     "team": "Apple-team-id, påkrævet på iOS, hvis der er flere"
@@ -412,6 +407,7 @@
     "looking": "søger efter Swipt på enhederne",
     "needsMacOS": "Installation eller opdatering af Swipt på iOS kræver macOS; installer den fra en Mac, og konfigurer den derefter her med \"swipt sideload setup\".",
     "needsPrivilege": "Konfigurer Shizuku eller root i Swipt på {{device}} for at færdiggøre starten.",
+    "needsSwipDebug": "Færdiggør konfigurationen af SwipDebug i Swipt på {{device}}.",
     "noAccount": "Xcode har ingen konto; log ind i {{accounts}}, eller vælg et team med --team ID",
     "noAccountForTeam": "Xcode har ingen konto til teamet {{team}}; log ind med teamets Apple-konto i {{accounts}}.",
     "noCertificate": "Xcode har intet udviklingscertifikat; tilføj et i {{accounts}} › Manage Certificates, eller vælg et team med --team ID",
@@ -425,9 +421,6 @@
     "notInstalledHint": "Swipt er ikke installeret på {{device}}; installer den med \"swipt sideload install\".",
     "notOnNetwork": "{{device}} blev ikke fundet på det lokale netværk; find API-URL’erne i Swipt › Udvikler › Lokalt netværk.",
     "opening": "åbner Swipt på {{device}}",
-    "openingSettings": "åbner Indstillinger på {{device}}",
-    "opensAfterUnlock": "Åbnes, når {{device}} er låst op.",
-    "pairingFailed": "Parring mislykkedes, så Swipt danner i stedet par i Indstillinger: {{error}}",
     "preparingDiskImage": "forbereder diskbilledet til udviklere på {{device}}",
     "preparingSigning": "forbereder signering af Swipt med teamet {{team}} via Xcode",
     "removed": "fjernede {{build}} fra {{device}}",
@@ -441,7 +434,6 @@
     "trusting": "angiver {{developer}} som betroet i Indstillinger",
     "unlockPrompt": "Lås enheden op for at fortsætte.",
     "unlocking": "låser enheden op",
-    "untrusted": "Udvikleren er endnu ikke betroet; stol på udvikleren på den side i Indstillinger, der er åbnet på {{device}}, og åbn derefter Swipt.",
     "upToDate": "{{build}} på {{device}} er allerede {{release}}.",
     "updated": "{{build}} er opdateret på {{device}}.",
     "waiting": "venter på {{device}}",

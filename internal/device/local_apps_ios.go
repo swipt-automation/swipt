@@ -23,7 +23,7 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
+	"github.com/swipt-automation/libcoredevice/apps"
 	"github.com/swipt-automation/swipt/internal/fault"
 )
 
@@ -40,11 +40,8 @@ func localAppsError(status C.swipt_local_apps_status, failure *C.char) error {
 		return nil
 	}
 	err := E.New(takeCString(failure))
-	switch status {
-	case C.SWIPT_LOCAL_APPS_INVALID:
+	if status == C.SWIPT_LOCAL_APPS_INVALID {
 		return E.Cause1(fault.ErrInvalid, err)
-	case C.SWIPT_LOCAL_APPS_UNTRUSTED:
-		return E.Cause1(apps.ErrUntrusted, err)
 	}
 	return err
 }
@@ -260,7 +257,7 @@ func (f *localForeground) settle(ctx context.Context) error {
 		f.conn.logger.Debug(E.Cause(err, "list the apps"))
 	}
 	f.access.Lock()
-	launches = common.Filter(launches, func(launch localLaunch) bool { return f.listed[launch.bundleID] })
+	launches = common.Filter(launches, func(launch localLaunch) bool { return f.bundles[launch.bundleID] != "" })
 	f.access.Unlock()
 	for _, launch := range launches {
 		f.launched(launch.bundleID, launch.pid)
@@ -288,7 +285,7 @@ func (f *localForeground) choose(ctx context.Context, processes map[uint64]local
 	current := f.current.pid
 	var shown []uint64
 	for pid, process := range processes {
-		if process.foreground && f.listed[process.bundleID] {
+		if process.foreground && f.bundles[process.bundleID] != "" {
 			shown = append(shown, pid)
 		}
 	}
@@ -349,11 +346,7 @@ func (f *localForeground) isForeground(_ context.Context, pid uint64) (bool, err
 func (f *localForeground) bundleOf(pid uint64) string {
 	f.access.Lock()
 	defer f.access.Unlock()
-	bundleID := f.processes[pid].bundleID
-	if !f.listed[bundleID] {
-		return ""
-	}
-	return bundleID
+	return f.bundles[f.processes[pid].bundleID]
 }
 
 func (f *localForeground) close() {}

@@ -82,20 +82,3 @@ struct SetupSecondaryButton: View {
         .controlSize(.large)
     }
 }
-
-struct SetupStepLine: View {
-    let number: Int
-    let text: Text
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(verbatim: "\(number)")
-                .font(.headline)
-                .foregroundStyle(.tint)
-                .frame(width: 20, alignment: .trailing)
-            text
-        }
-        .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}

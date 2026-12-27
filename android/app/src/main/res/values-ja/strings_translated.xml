@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizukuが実行されていません</string>
     <string name="privilege_shizuku_not_allowed">SwiptにはShizukuの使用が許可されていません</string>
     <string name="privilege_shizuku_root">Shizukuはrootとして実行されています</string>
-    <string name="privilege_root_denied">Swiptのroot権限が拒否されました</string>
+    <string name="privilege_root_not_granted">Swiptにroot権限がありません</string>
     <string name="privilege_exited">デバイスサービスが停止しました</string>
     <string name="privilege_open_shizuku">Shizukuを開く</string>
     <string name="privilege_get_shizuku">Shizukuを入手</string>

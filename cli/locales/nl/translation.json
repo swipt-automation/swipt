@@ -59,10 +59,6 @@
         "description": "Voeg een apparaat toe via de URL. Nodig als het apparaat niet op het lokale netwerk staat of een token vereist"
       },
       "description": "Beheer de apparaten en lees de logs ervan",
-      "jit": {
-        "description": "Schakel JIT in voor een actieve app",
-        "enabled": "JIT ingeschakeld voor {{bundleId}}"
-      },
       "list": {
         "all": "toon ook de apparaten die offline zijn",
         "description": "Toon de apparaten en voeg de apparaten toe die op het lokale netwerk zijn gevonden"
@@ -276,7 +272,6 @@
     "nightly": "gebruik nightly build",
     "noSetup": "stel Swipt niet in en publiceer de API niet",
     "noSetupAPI": "publiceer de API niet op het lokale netwerk",
-    "noSetupPair": "koppel Swipt niet op iOS",
     "passcodeType": "pin (4 of 6 cijfers, standaard), numeric of alphanumeric",
     "sideloadPasscodeType": "pin (standaard), numeric of alphanumeric op iOS; pin, pattern, password of none op Android",
     "team": "Apple-team-ID, op iOS vereist bij meerdere teams"
@@ -412,6 +407,7 @@
     "looking": "zoeken naar Swipt op de apparaten",
     "needsMacOS": "Voor het installeren of bijwerken van Swipt op iOS is macOS nodig. Installeer het vanaf een Mac en stel het daarna hier in met \"swipt sideload setup\".",
     "needsPrivilege": "Stel Shizuku of root in Swipt op {{device}} in om het starten te voltooien.",
+    "needsSwipDebug": "Voltooi de instelling van SwipDebug in Swipt op {{device}}.",
     "noAccount": "Xcode heeft geen account. Log via {{accounts}} in of kies een team met --team ID",
     "noAccountForTeam": "Xcode heeft geen account voor team {{team}}. Log via {{accounts}} in met het Apple Account van dit team.",
     "noCertificate": "Xcode heeft geen ontwikkelaarscertificaat. Voeg er een toe via {{accounts}} › Manage Certificates of kies een team met --team ID",
@@ -425,9 +421,6 @@
     "notInstalledHint": "Swipt is niet geïnstalleerd op {{device}}. Installeer het met \"swipt sideload install\".",
     "notOnNetwork": "{{device}} is niet gevonden op het lokale netwerk. Je vindt de API-URL's via Swipt › 'Ontwikkelaar' › 'Lokaal netwerk'.",
     "opening": "Swipt openen op {{device}}",
-    "openingSettings": "Instellingen openen op {{device}}",
-    "opensAfterUnlock": "Swipt wordt geopend zodra {{device}} is ontgrendeld.",
-    "pairingFailed": "Koppelen is mislukt, dus Swipt koppelt in plaats daarvan in Instellingen: {{error}}",
     "preparingDiskImage": "ontwikkelaarsschijfkopie voorbereiden op {{device}}",
     "preparingSigning": "ondertekening voor Swipt voorbereiden met team {{team}} via Xcode",
     "removed": "{{build}} is van {{device}} verwijderd",
@@ -441,7 +434,6 @@
     "trusting": "{{developer}} vertrouwen in Instellingen",
     "unlockPrompt": "Ontgrendel het apparaat om door te gaan.",
     "unlocking": "apparaat ontgrendelen",
-    "untrusted": "De ontwikkelaar van Swipt wordt nog niet vertrouwd. Vertrouw deze op de pagina in Instellingen die op {{device}} is geopend en open daarna Swipt.",
     "upToDate": "{{build}} op {{device}} is al {{release}}.",
     "updated": "{{build}} is bijgewerkt op {{device}}.",
     "waiting": "wachten op {{device}}",

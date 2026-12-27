@@ -8,7 +8,7 @@
 
 ## Requirements
 
-- iOS 17 or later
+- iOS 17 or later with [SwipDebug](https://github.com/swipt-automation/SwipDebug#installation) (sideloaded)
 - iOS 16.4 or later (jailbroken)
 
 ## Architecture

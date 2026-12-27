@@ -10,7 +10,7 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
+	"github.com/swipt-automation/libcoredevice/display"
 	"github.com/swipt-automation/swipt/internal/rfb/media"
 	"github.com/swipt-automation/swipt/internal/screen"
 

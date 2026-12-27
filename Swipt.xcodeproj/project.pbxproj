@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5C0000000000000000000231 /* SwipDebugKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000A21 /* SwipDebugKit */; };
 		5C0000000000000000000201 /* LibSwipt.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0000000000000000000102 /* LibSwipt.xcframework */; };
 		5C0000000000000000000202 /* GRDB-dynamic in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000A02 /* GRDB-dynamic */; };
 		5C0000000000000000000203 /* Atomics in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000A04 /* Atomics */; };
@@ -70,6 +71,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Resources/DeveloperDiskImage,
 			);
 			target = 5C0000000000000000000501 /* Swipt */;
 		};
@@ -104,6 +106,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5C0000000000000000000201 /* LibSwipt.xcframework in Frameworks */,
+				5C0000000000000000000231 /* SwipDebugKit in Frameworks */,
 				5C0000000000000000000202 /* GRDB-dynamic in Frameworks */,
 				5C0000000000000000000203 /* Atomics in Frameworks */,
 				5C0000000000000000000204 /* Perception in Frameworks */,
@@ -192,6 +195,7 @@
 			);
 			name = Swipt;
 			packageProductDependencies = (
+				5C0000000000000000000A21 /* SwipDebugKit */,
 				5C0000000000000000000A02 /* GRDB-dynamic */,
 				5C0000000000000000000A04 /* Atomics */,
 				5C0000000000000000000A06 /* Perception */,
@@ -309,6 +313,7 @@
 			mainGroup = 5C0000000000000000000011;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				5C0000000000000000000A20 /* XCRemoteSwiftPackageReference "SwipDebug" */,
 				5C0000000000000000000A01 /* XCRemoteSwiftPackageReference "GRDB" */,
 				5C0000000000000000000A03 /* XCRemoteSwiftPackageReference "swift-atomics" */,
 				5C0000000000000000000A05 /* XCRemoteSwiftPackageReference "swift-perception" */,
@@ -753,9 +758,22 @@
 				minimumVersion = 4.9.4;
 			};
 		};
+		5C0000000000000000000A20 /* XCRemoteSwiftPackageReference "SwipDebug" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/swipt-automation/SwipDebug";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.1.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		5C0000000000000000000A21 /* SwipDebugKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5C0000000000000000000A20 /* XCRemoteSwiftPackageReference "SwipDebug" */;
+			productName = SwipDebugKit;
+		};
 		5C0000000000000000000A02 /* GRDB-dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 5C0000000000000000000A01 /* XCRemoteSwiftPackageReference "GRDB" */;

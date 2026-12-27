@@ -55,10 +55,6 @@
         "description": "Tambahkan perangkat melalui URL-nya; diperlukan jika perangkat diakses dari jarak jauh atau memerlukan token"
       },
       "description": "Kelola perangkat dan baca log-nya",
-      "jit": {
-        "description": "Aktifkan JIT untuk app yang sedang berjalan",
-        "enabled": "JIT diaktifkan untuk {{bundleId}}"
-      },
       "list": {
         "all": "tampilkan juga perangkat yang offline",
         "description": "Tampilkan daftar perangkat, dan tambahkan yang ditemukan di jaringan lokal"
@@ -272,7 +268,6 @@
     "nightly": "gunakan build nightly",
     "noSetup": "jangan siapkan Swipt atau publikasikan API-nya",
     "noSetupAPI": "jangan publikasikan API ke jaringan lokal",
-    "noSetupPair": "jangan pasangkan Swipt di iOS",
     "passcodeType": "pin (4 atau 6 digit, default), numeric, atau alphanumeric",
     "sideloadPasscodeType": "pin (default), numeric, atau alphanumeric di iOS; pin, pattern, password, atau none di Android",
     "team": "ID tim Apple, wajib di iOS jika ada lebih dari satu"
@@ -408,6 +403,7 @@
     "looking": "mencari Swipt di perangkat",
     "needsMacOS": "Menginstal atau memperbarui Swipt di iOS memerlukan macOS; instal dari Mac, lalu siapkan di sini dengan \"swipt sideload setup\".",
     "needsPrivilege": "Siapkan Shizuku atau root di Swipt pada {{device}} untuk menyelesaikan memulai aplikasi.",
+    "needsSwipDebug": "Selesaikan penyiapan SwipDebug di Swipt pada {{device}}.",
     "noAccount": "Xcode tidak memiliki akun; masuk di {{accounts}}, atau pilih tim dengan --team ID",
     "noAccountForTeam": "Xcode tidak memiliki akun untuk tim {{team}}; masuk dengan Akun Apple tim tersebut di {{accounts}}.",
     "noCertificate": "Xcode tidak memiliki sertifikat pengembangan; tambahkan di {{accounts}} › Manage Certificates, atau pilih tim dengan --team ID",
@@ -421,9 +417,6 @@
     "notInstalledHint": "Swipt belum diinstal di {{device}}; instal dengan \"swipt sideload install\".",
     "notOnNetwork": "{{device}} tidak ditemukan di jaringan lokal; temukan URL API-nya di Swipt › Pengembang › Jaringan Lokal.",
     "opening": "membuka Swipt di {{device}}",
-    "openingSettings": "membuka Pengaturan di {{device}}",
-    "opensAfterUnlock": "Swipt akan terbuka setelah kunci {{device}} dibuka.",
-    "pairingFailed": "Pemasangan gagal, jadi Swipt akan dipasangkan di Pengaturan sebagai gantinya: {{error}}",
     "preparingDiskImage": "menyiapkan image disk pengembang di {{device}}",
     "preparingSigning": "menyiapkan penandatanganan Swipt dengan tim {{team}} melalui Xcode",
     "removed": "{{build}} dihapus dari {{device}}",
@@ -437,7 +430,6 @@
     "trusting": "memercayai {{developer}} di Pengaturan",
     "unlockPrompt": "Buka kunci perangkat untuk melanjutkan.",
     "unlocking": "membuka kunci perangkat",
-    "untrusted": "Pengembangnya belum dipercayai; percayai di halaman Pengaturan yang terbuka di {{device}}, lalu buka Swipt.",
     "upToDate": "{{build}} di {{device}} sudah {{release}}.",
     "updated": "{{build}} telah diperbarui di {{device}}.",
     "waiting": "menunggu {{device}}",

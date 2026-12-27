@@ -75,10 +75,6 @@
         "description": "إضافة جهاز باستخدام عنوان URL الخاص به؛ يلزم ذلك عندما يكون الجهاز بعيدًا أو يتطلب رمزًا مميزًا"
       },
       "description": "إدارة الأجهزة وقراءة سجلاتها",
-      "jit": {
-        "description": "تفعيل JIT لتطبيق قيد التشغيل",
-        "enabled": "تم تفعيل JIT لـ {{bundleId}}"
-      },
       "list": {
         "all": "عرض الأجهزة غير المتصلة أيضًا",
         "description": "عرض قائمة الأجهزة، مع إضافة الأجهزة التي يُعثر عليها على الشبكة المحلية"
@@ -292,7 +288,6 @@
     "nightly": "استخدام إصدار nightly",
     "noSetup": "عدم إعداد Swipt أو نشر API الخاص به",
     "noSetupAPI": "عدم نشر API على الشبكة المحلية",
-    "noSetupPair": "عدم إقران Swipt على iOS",
     "passcodeType": "pin (٤ أو ٦ أرقام، الافتراضي) أو numeric أو alphanumeric",
     "sideloadPasscodeType": "pin (الافتراضي) أو numeric أو alphanumeric على iOS؛ pin أو pattern أو password أو none على Android",
     "team": "معرِّف فريق Apple، مطلوب على iOS إذا كان هناك أكثر من فريق"
@@ -428,6 +423,7 @@
     "looking": "يجري البحث عن Swipt على الأجهزة",
     "needsMacOS": "يتطلب تثبيت Swipt أو تحديثه على iOS نظام macOS؛ يرجى تثبيته من جهاز Mac، ثم إعداده هنا باستخدام \"swipt sideload setup\".",
     "needsPrivilege": "أعِدّ Shizuku أو صلاحية الجذر في Swipt على {{device}} لإكمال تشغيله.",
+    "needsSwipDebug": "أكمِل إعداد SwipDebug في Swipt على {{device}}.",
     "noAccount": "لا يوجد في Xcode أي حساب؛ يرجى تسجيل الدخول في {{accounts}}، أو اختيار فريق باستخدام --team ID",
     "noAccountForTeam": "لا يوجد في Xcode حساب للفريق {{team}}؛ يرجى تسجيل الدخول باستخدام حساب Apple الخاص به في {{accounts}}.",
     "noCertificate": "لا توجد في Xcode شهادة تطوير؛ يرجى إضافة شهادة في {{accounts}} › Manage Certificates، أو اختيار فريق باستخدام --team ID",
@@ -441,9 +437,6 @@
     "notInstalledHint": "تطبيق Swipt غير مثبت على {{device}}؛ يرجى تثبيته باستخدام \"swipt sideload install\".",
     "notOnNetwork": "لم يتم العثور على {{device}} على الشبكة المحلية؛ يمكنك العثور على عناوين URL الخاصة بواجهة API في Swipt > المطور > الشبكة المحلية.",
     "opening": "يجري فتح Swipt على {{device}}",
-    "openingSettings": "يجري فتح الإعدادات على {{device}}",
-    "opensAfterUnlock": "سيفتح بعد فتح قفل {{device}}.",
-    "pairingFailed": "فشل الإقران، لذا سيتم إقران Swipt في الإعدادات بدلًا من ذلك: {{error}}",
     "preparingDiskImage": "يجري تحضير صورة قرص المطور على {{device}}",
     "preparingSigning": "يجري تحضير توقيع Swipt باستخدام الفريق {{team}} عبر Xcode",
     "removed": "تمت إزالة {{build}} من {{device}}",
@@ -457,7 +450,6 @@
     "trusting": "يجري الوثوق بـ {{developer}} في الإعدادات",
     "unlockPrompt": "يرجى فتح قفل الجهاز للمتابعة.",
     "unlocking": "يجري فتح قفل الجهاز",
-    "untrusted": "لم يتم الوثوق بمطوره بعد؛ يرجى الوثوق به في صفحة الإعدادات المفتوحة على {{device}}، ثم فتح Swipt.",
     "upToDate": "{{build}} على {{device}} هو بالفعل {{release}}.",
     "updated": "تم تحديث {{build}} على {{device}}.",
     "waiting": "في انتظار {{device}}",

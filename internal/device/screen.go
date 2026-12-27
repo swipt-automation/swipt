@@ -1,8 +1,8 @@
 package device
 
 import (
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
+	"github.com/swipt-automation/libcoredevice/display"
+	"github.com/swipt-automation/libcoredevice/hid"
 )
 
 type screenGeometry struct {

@@ -22,7 +22,6 @@ struct HomeView: View {
     private let homeRequest = HomeRequest.shared
     #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
-    @State private var isProbing = false
     private let developer = DeveloperSettings.shared
     #endif
 
@@ -33,7 +32,7 @@ struct HomeView: View {
             .modifier(SwipletOpener())
             .background {
                 WithPerceptionTracking {
-                    if AutomatedSetupView.isRequested, Platform.isSupported, !Platform.shared.isSettingUp {
+                    if AutomatedSetupView.isRequested, Platform.isSupported, !Platform.shared.isSettingUp, Platform.shared.device.access != .checking {
                         AutomatedSetupFinished()
                     }
                 }
@@ -53,7 +52,10 @@ struct HomeView: View {
         #if os(iOS)
         WithPerceptionTracking {
             if Platform.isSupported, Platform.shared.isSettingUp {
-                AutomatedSetupView { Platform.shared.isSettingUp = false }
+                AutomatedSetupView {
+                    Platform.shared.isSettingUp = false
+                    Platform.shared.device.refreshAuthorization()
+                }
             } else if Platform.isSupported, SetupView.isNeeded {
                 SetupView()
             } else if #available(iOS 18, *) {
@@ -100,12 +102,8 @@ struct HomeView: View {
             }
         }
         .onChangeCompat(of: scenePhase == .active, initial: true) { active in
-            guard Platform.isSupported, active != isProbing else { return }
-            isProbing = active
-            if active {
-                Platform.shared.device.startProbing()
-            } else {
-                Platform.shared.device.stopProbing()
+            if active, Platform.isSupported, !Platform.shared.isSettingUp {
+                Platform.shared.device.refreshAuthorization()
             }
         }
         #else

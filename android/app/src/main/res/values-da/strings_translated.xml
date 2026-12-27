@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku kører ikke</string>
     <string name="privilege_shizuku_not_allowed">Swipt har ikke tilladelse til at bruge Shizuku</string>
     <string name="privilege_shizuku_root">Shizuku kører som root</string>
-    <string name="privilege_root_denied">Swipt blev nægtet root-adgang</string>
+    <string name="privilege_root_not_granted">Swipt har ikke root-adgang</string>
     <string name="privilege_exited">Enhedstjenesten er stoppet</string>
     <string name="privilege_open_shizuku">Åbn Shizuku</string>
     <string name="privilege_get_shizuku">Hent Shizuku</string>

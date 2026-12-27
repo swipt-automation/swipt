@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku çalışmıyor</string>
     <string name="privilege_shizuku_not_allowed">Swipt’in Shizuku’yu kullanmasına izin verilmiyor</string>
     <string name="privilege_shizuku_root">Shizuku root olarak çalışıyor</string>
-    <string name="privilege_root_denied">Swipt’in root erişimi isteği reddedildi</string>
+    <string name="privilege_root_not_granted">Swipt’in root erişimi yok</string>
     <string name="privilege_exited">Cihaz servisi durdu</string>
     <string name="privilege_open_shizuku">Shizuku’yu aç</string>
     <string name="privilege_get_shizuku">Shizuku’yu indir</string>

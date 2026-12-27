@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku не запущено</string>
     <string name="privilege_shizuku_not_allowed">Програмі Swipt не дозволено використовувати Shizuku</string>
     <string name="privilege_shizuku_root">Shizuku працює від імені root</string>
-    <string name="privilege_root_denied">Додатку Swipt відмовлено в root-доступі</string>
+    <string name="privilege_root_not_granted">Програма Swipt не має root-доступу</string>
     <string name="privilege_exited">Службу пристрою зупинено</string>
     <string name="privilege_open_shizuku">Відкрити Shizuku</string>
     <string name="privilege_get_shizuku">Отримати Shizuku</string>

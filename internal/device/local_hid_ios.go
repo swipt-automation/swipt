@@ -18,7 +18,7 @@ import (
 	"unsafe"
 
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
+	"github.com/swipt-automation/libcoredevice/hid"
 	"github.com/swipt-automation/swipt/internal/fault"
 )
 
@@ -62,7 +62,7 @@ func (h *localHID) PrepareKeyboard(ctx context.Context) error {
 	attached := make(chan struct{})
 	handle := cgo.NewHandle(attached)
 	defer handle.Delete()
-	product, manufacturer := C.CString(hid.KeyboardProduct), C.CString(hid.KeyboardManufacturer)
+	product, manufacturer := C.CString("Swipt Keyboard"), C.CString("Swipt")
 	defer C.free(unsafe.Pointer(product))
 	defer C.free(unsafe.Pointer(manufacturer))
 	var cErr *C.char

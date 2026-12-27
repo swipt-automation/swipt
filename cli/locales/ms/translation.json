@@ -55,10 +55,6 @@
         "description": "Tambah peranti melalui URL; diperlukan apabila peranti berada jauh atau memerlukan token"
       },
       "description": "Urus peranti dan baca log peranti",
-      "jit": {
-        "description": "Dayakan JIT untuk app yang sedang berjalan",
-        "enabled": "JIT didayakan untuk {{bundleId}}"
-      },
       "list": {
         "all": "senaraikan juga peranti yang luar talian",
         "description": "Senaraikan peranti, serta tambah peranti yang ditemui pada rangkaian setempat"
@@ -272,7 +268,6 @@
     "nightly": "gunakan binaan nightly",
     "noSetup": "jangan sediakan Swipt atau terbitkan API-nya",
     "noSetupAPI": "jangan terbitkan API kepada rangkaian setempat",
-    "noSetupPair": "jangan pasangkan Swipt pada iOS",
     "passcodeType": "pin (4 atau 6 digit, lalai), numeric atau alphanumeric",
     "sideloadPasscodeType": "pin (lalai), numeric atau alphanumeric pada iOS; pin, pattern, password atau none pada Android",
     "team": "ID pasukan Apple, diperlukan pada iOS jika terdapat lebih daripada satu pasukan"
@@ -408,6 +403,7 @@
     "looking": "mencari Swipt pada peranti",
     "needsMacOS": "Swipt pada iOS memerlukan macOS untuk dipasang atau dikemas kini; pasangkannya dari Mac, kemudian sediakannya di sini dengan \"swipt sideload setup\".",
     "needsPrivilege": "Sediakan Shizuku atau root dalam Swipt pada {{device}} untuk selesai memulakannya.",
+    "needsSwipDebug": "Selesaikan penyediaan SwipDebug dalam Swipt pada {{device}}.",
     "noAccount": "Xcode tidak mempunyai akaun; log masuk di {{accounts}}, atau pilih pasukan dengan --team ID",
     "noAccountForTeam": "Xcode tidak mempunyai akaun untuk pasukan {{team}}; log masuk dengan Akaun Apple pasukan tersebut di {{accounts}}.",
     "noCertificate": "Xcode tidak mempunyai sijil pembangunan; tambahkan satu sijil di {{accounts}} › Manage Certificates, atau pilih pasukan dengan --team ID",
@@ -421,9 +417,6 @@
     "notInstalledHint": "Swipt tidak dipasang pada {{device}}; pasangkannya dengan \"swipt sideload install\".",
     "notOnNetwork": "{{device}} tidak ditemui pada rangkaian setempat; cari URL API peranti itu di Swipt › Pembangun › Rangkaian Setempat.",
     "opening": "membuka Swipt pada {{device}}",
-    "openingSettings": "membuka Seting pada {{device}}",
-    "opensAfterUnlock": "Ia akan dibuka sebaik sahaja kunci {{device}} dibuka.",
-    "pairingFailed": "Gagal berpasangan, jadi Swipt akan berpasangan dalam Seting: {{error}}",
     "preparingDiskImage": "menyediakan imej cakera pembangun pada {{device}}",
     "preparingSigning": "menyediakan penandatanganan untuk Swipt dengan pasukan {{team}} melalui Xcode",
     "removed": "{{build}} dikeluarkan daripada {{device}}",
@@ -437,7 +430,6 @@
     "trusting": "mempercayai {{developer}} dalam Seting",
     "unlockPrompt": "Buka kunci peranti untuk meneruskan.",
     "unlocking": "membuka kunci peranti",
-    "untrusted": "Pembangunnya belum dipercayai; percayai pembangun itu dalam halaman Seting yang dibuka pada {{device}}, kemudian buka Swipt.",
     "upToDate": "{{build}} pada {{device}} sudah pun {{release}}.",
     "updated": "{{build}} dikemas kini pada {{device}}.",
     "waiting": "menunggu {{device}}",

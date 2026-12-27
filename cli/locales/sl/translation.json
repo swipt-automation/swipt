@@ -67,10 +67,6 @@
         "description": "Dodaj napravo z njenim URL-jem; potrebno, če je oddaljena ali zahteva žeton"
       },
       "description": "Upravljaj naprave in preberi njihove dnevnike",
-      "jit": {
-        "description": "Vklopi JIT za aplikacijo, ki se izvaja",
-        "enabled": "JIT vklopljen za {{bundleId}}"
-      },
       "list": {
         "all": "izpiši tudi naprave brez povezave",
         "description": "Izpiši naprave in dodaj tiste, ki so najdene v lokalnem omrežju"
@@ -284,7 +280,6 @@
     "nightly": "uporabi nočno različico",
     "noSetup": "ne nastavi aplikacije Swipt in ne objavi njenega vmesnika API",
     "noSetupAPI": "ne objavi vmesnika API v lokalnem omrežju",
-    "noSetupPair": "ne seznani aplikacije Swipt v sistemu iOS",
     "passcodeType": "pin (4 ali 6 števk, privzeto), numeric ali alphanumeric",
     "sideloadPasscodeType": "pin (privzeto), numeric ali alphanumeric v sistemu iOS; pin, pattern, password ali none v sistemu Android",
     "team": "ID ekipe Apple, obvezen v sistemu iOS, če je ekip več"
@@ -420,6 +415,7 @@
     "looking": "iskanje aplikacije Swipt v napravah",
     "needsMacOS": "Za nameščanje ali posodabljanje aplikacije Swipt v sistemu iOS je potreben macOS; namestite jo iz Maca, nato pa jo tukaj nastavite z \"swipt sideload setup\".",
     "needsPrivilege": "Nastavite Shizuku ali root v aplikaciji Swipt v napravi {{device}}, da dokončate zagon.",
+    "needsSwipDebug": "Dokončajte nastavitev aplikacije SwipDebug v aplikaciji Swipt v napravi {{device}}.",
     "noAccount": "Aplikacija Xcode nima računa; prijavite se v razdelku {{accounts}} ali izberite ekipo z --team ID",
     "noAccountForTeam": "Aplikacija Xcode nima računa za ekipo {{team}}; prijavite se z njenim Apple računom v razdelku {{accounts}}.",
     "noCertificate": "Aplikacija Xcode nima razvojnega potrdila; dodajte ga v razdelku {{accounts}} › Manage Certificates ali izberite ekipo z --team ID",
@@ -433,9 +429,6 @@
     "notInstalledHint": "Aplikacija Swipt ni nameščena v napravi {{device}}; namestite jo z \"swipt sideload install\".",
     "notOnNetwork": "Naprave {{device}} ni bilo mogoče najti v lokalnem omrežju; URL-je njenega API-ja najdete v Swipt › Razvijalec › Lokalno omrežje.",
     "opening": "odpiranje aplikacije Swipt v napravi {{device}}",
-    "openingSettings": "odpiranje Nastavitev v napravi {{device}}",
-    "opensAfterUnlock": "Aplikacija se bo odprla, ko bo naprava {{device}} odklenjena.",
-    "pairingFailed": "Seznanjanje ni uspelo, zato se bo aplikacija Swipt seznanila v Nastavitvah: {{error}}",
     "preparingDiskImage": "pripravljanje slike diska za razvijalce v napravi {{device}}",
     "preparingSigning": "pripravljanje podpisovanja aplikacije Swipt z ekipo {{team}} prek aplikacije Xcode",
     "removed": "aplikacija {{build}} je odstranjena iz naprave {{device}}",
@@ -449,7 +442,6 @@
     "trusting": "zaupanje razvijalcu {{developer}} v Nastavitvah",
     "unlockPrompt": "Za nadaljevanje odklenite napravo.",
     "unlocking": "odklepanje naprave",
-    "untrusted": "Razvijalcu še ni zaupano; zaupajte mu na strani v Nastavitvah, ki je odprta v napravi {{device}}, nato pa odprite aplikacijo Swipt.",
     "upToDate": "Aplikacija {{build}} v napravi {{device}} je že različica {{release}}.",
     "updated": "Aplikacija {{build}} je posodobljena v napravi {{device}}.",
     "waiting": "čakanje na napravo {{device}}",

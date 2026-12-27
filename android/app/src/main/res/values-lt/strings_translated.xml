@@ -52,10 +52,10 @@
     <string name="privilege_title">Privilegijos</string>
     <string name="privilege_setup_message">Pasirinkite, kaip „Swipt” gaus prieigą, reikalingą šiam įrenginiui automatizuoti.</string>
     <string name="privilege_run_as">Paleidimo būdas</string>
-    <string name="privilege_shizuku_not_running">„Shizuku“ neveikia</string>
-    <string name="privilege_shizuku_not_allowed">Programai „Swipt“ neleidžiama naudoti „Shizuku“</string>
+    <string name="privilege_shizuku_not_running">„Shizuku” neveikia</string>
+    <string name="privilege_shizuku_not_allowed">Programai „Swipt” neleidžiama naudoti „Shizuku”</string>
     <string name="privilege_shizuku_root">Shizuku veikia root teisėmis</string>
-    <string name="privilege_root_denied">Programai „Swipt” atsisakyta suteikti root prieigą</string>
+    <string name="privilege_root_not_granted">Programa „Swipt” neturi root prieigos</string>
     <string name="privilege_exited">Įrenginio paslauga sustojo</string>
     <string name="privilege_open_shizuku">Atidaryti „Shizuku”</string>
     <string name="privilege_get_shizuku">Atsisiųsti „Shizuku”</string>

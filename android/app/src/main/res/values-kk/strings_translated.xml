@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku іске қосылмаған</string>
     <string name="privilege_shizuku_not_allowed">Swipt қолданбасына Shizuku пайдалануға рұқсат берілмеген</string>
     <string name="privilege_shizuku_root">Shizuku root ретінде жұмыс істеп тұр</string>
-    <string name="privilege_root_denied">Swipt қолданбасына root рұқсаты берілмеді</string>
+    <string name="privilege_root_not_granted">Swipt қолданбасында root рұқсаты жоқ</string>
     <string name="privilege_exited">Құрылғы қызметі тоқтап қалды</string>
     <string name="privilege_open_shizuku">Shizuku қолданбасын ашу</string>
     <string name="privilege_get_shizuku">Shizuku қолданбасын алу</string>

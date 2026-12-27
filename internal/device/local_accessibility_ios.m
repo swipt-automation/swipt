@@ -1,6 +1,6 @@
 //go:build ios && cgo
 
-#import "local_ios.h"
+#import "local_accessibility_ios.h"
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>

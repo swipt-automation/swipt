@@ -1,4 +1,4 @@
-const [encodedMessages, id, mode, unlock, launchError, promptMode] = args;
+const [encodedMessages, id, mode, unlock, promptMode] = args;
 const autoAllow = promptMode !== "no-prompts";
 const messages = JSON.parse(encodedMessages);
 const filled = (message, value) => message.replace(/\{\w+\}/, () => value);
@@ -73,14 +73,14 @@ async function untrustedDeveloper() {
         .findAll({ role: "text" })
         .map((text) => developerPattern.exec(text.label ?? "")?.[0])
         .find((found) => found !== undefined);
-      await dismiss(alert, 0);
       if (developer === undefined) {
-        throw new Error(`the alert names no developer: ${alert.label}`);
+        return null;
       }
+      await dismiss(alert, 0);
       return developer;
     }
   } while (Date.now() < until);
-  throw new Error(launchError);
+  return null;
 }
 
 function developerRows(list, developer) {
@@ -271,10 +271,17 @@ async function finishSetup() {
   if (finished === null) {
     throw new Error(`${name} did not finish setting up`);
   }
+  const swipDebug = await accessibility.find({
+    app: id,
+    identifier: "swipdebug-setup",
+  });
   if (finished.value !== "always") {
     await allowLocation();
   }
-  console.log(filled(messages.running, name));
+  if (swipDebug === null) {
+    console.log(filled(messages.running, name));
+  }
+  return swipDebug !== null;
 }
 
 async function main() {
@@ -290,13 +297,13 @@ async function main() {
       return;
     case "trust": {
       const developer = await untrustedDeveloper();
-      await trust(developer);
-      console.log(filled(messages.trusted, developer));
-      return;
+      if (developer !== null) {
+        await trust(developer);
+      }
+      return developer;
     }
     case "prompts":
-      await finishSetup();
-      return;
+      return finishSetup();
   }
 }
 

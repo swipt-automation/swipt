@@ -298,21 +298,6 @@ func (s *screenStream) closeFrames() {
 	}
 }
 
-func (s *screenStream) framesFailed(frames liveFrames, err error) {
-	s.decoding.Lock()
-	defer s.decoding.Unlock()
-	if s.frames != frames {
-		return
-	}
-	s.access.Lock()
-	s.undecodable = failure(nameUnavailable, "graphics: the screen stopped delivering its frames: ", err)
-	latest := s.takeLatestLocked()
-	s.access.Unlock()
-	if latest != nil {
-		latest.release()
-	}
-}
-
 func (s *screenStream) release() {
 	s.access.Lock()
 	s.released = true

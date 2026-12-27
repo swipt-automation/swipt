@@ -55,10 +55,6 @@
         "description": "透過 URL 加入裝置；遠端裝置或需要權杖的裝置需要這樣加入"
       },
       "description": "管理裝置並讀取其記錄",
-      "jit": {
-        "description": "為執行中的 App 啟用 JIT",
-        "enabled": "已為 {{bundleId}} 啟用 JIT"
-      },
       "list": {
         "all": "同時列出離線裝置",
         "description": "列出裝置，並加入在區域網路上找到的裝置"
@@ -272,7 +268,6 @@
     "nightly": "使用 nightly 版本",
     "noSetup": "不設定 Swipt，也不發佈其 API",
     "noSetupAPI": "不向區域網路發佈 API",
-    "noSetupPair": "不在 iOS 上配對 Swipt",
     "passcodeType": "pin（4 或 6 位數字，預設）、numeric 或 alphanumeric",
     "sideloadPasscodeType": "iOS 上為 pin（預設）、numeric 或 alphanumeric；Android 上為 pin、pattern、password 或 none",
     "team": "Apple 團隊 ID，iOS 上有多個團隊時必須指定"
@@ -408,6 +403,7 @@
     "looking": "正在裝置上尋找 Swipt",
     "needsMacOS": "在 iOS 上安裝或更新 Swipt 需要 macOS；請在 Mac 上安裝，然後在此使用 \"swipt sideload setup\" 設定。",
     "needsPrivilege": "請在 {{device}} 的 Swipt 中設定 Shizuku 或 root 以完成啟動。",
+    "needsSwipDebug": "請在 {{device}} 的 Swipt 中完成 SwipDebug 設定。",
     "noAccount": "Xcode 沒有帳號；請在 {{accounts}} 中登入，或使用 --team ID 選擇團隊",
     "noAccountForTeam": "Xcode 沒有團隊 {{team}} 的帳號；請在 {{accounts}} 中以其 Apple 帳號登入。",
     "noCertificate": "Xcode 沒有開發憑證；請在 {{accounts}} › Manage Certificates 中加入，或使用 --team ID 選擇團隊",
@@ -421,9 +417,6 @@
     "notInstalledHint": "{{device}} 上未安裝 Swipt；請使用 \"swipt sideload install\" 安裝。",
     "notOnNetwork": "在區域網路上找不到 {{device}}；請前往「Swipt」>「開發者」>「區域網路」查看其 API URL。",
     "opening": "正在開啟 {{device}} 上的 Swipt",
-    "openingSettings": "正在開啟 {{device}} 上的「設定」",
-    "opensAfterUnlock": "{{device}} 解鎖後就會開啟。",
-    "pairingFailed": "配對失敗，Swipt 將改為在「設定」中配對：{{error}}",
     "preparingDiskImage": "正在準備 {{device}} 上的開發者磁碟映像檔",
     "preparingSigning": "正在透過 Xcode 以團隊 {{team}} 為 Swipt 準備簽署",
     "removed": "已從 {{device}} 移除 {{build}}",
@@ -437,7 +430,6 @@
     "trusting": "正在「設定」中信任 {{developer}}",
     "unlockPrompt": "請解鎖裝置以繼續。",
     "unlocking": "正在解鎖裝置",
-    "untrusted": "尚未信任其開發者；請在 {{device}} 上開啟的「設定」頁面中信任，然後開啟 Swipt。",
     "upToDate": "{{device}} 上的 {{build}} 已是 {{release}}。",
     "updated": "已在 {{device}} 上更新 {{build}}。",
     "waiting": "正在等待 {{device}}",

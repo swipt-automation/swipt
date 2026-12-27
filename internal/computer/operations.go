@@ -4,6 +4,7 @@ package computer
 
 import (
 	"context"
+	"crypto/rand"
 	"os"
 	"path"
 	"slices"
@@ -14,12 +15,12 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/afc"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
-	"github.com/swipt-automation/swipt/internal/coredevice/instproxy"
-	"github.com/swipt-automation/swipt/internal/coredevice/lockdown"
-	"github.com/swipt-automation/swipt/internal/coredevice/misagent"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/afc"
+	"github.com/swipt-automation/libcoredevice/apps"
+	"github.com/swipt-automation/libcoredevice/instproxy"
+	"github.com/swipt-automation/libcoredevice/lockdown"
+	"github.com/swipt-automation/libcoredevice/misagent"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/usbmuxd"
 )
@@ -122,13 +123,14 @@ func Trust(ctx context.Context, udid string) error {
 	if err != nil {
 		return err
 	}
-	pairing, err := lockdown.NewPairing(ctx, dialer(found.ID), buid, udid, Name())
+	client := lockdown.NewClient(peer{device: found}.lockdownOptions(nil))
+	pairing, err := client.NewPairing(ctx, buid, udid, Name())
 	if err != nil {
 		return err
 	}
 	record := pairing.HostRecord
 	if machine == nil {
-		record, err = lockdown.Pair(ctx, dialer(found.ID), pairing)
+		record, err = client.Pair(ctx, pairing)
 	} else {
 		err = machine.control.trust(ctx, pairing)
 	}
@@ -154,12 +156,7 @@ func (s *Session) Applications(ctx context.Context) ([]Application, error) {
 		return nil, err
 	}
 	defer conn.Close()
-	stop := context.AfterFunc(ctx, func() { conn.Close() })
-	defer stop()
-	listed, err := instproxy.Browse(conn)
-	if !stop() {
-		return nil, ctx.Err()
-	}
+	listed, err := instproxy.Browse(ctx, conn)
 	if err != nil {
 		return nil, err
 	}
@@ -202,17 +199,17 @@ func (s *Session) Install(ctx context.Context, source, bundleID string) error {
 	}
 	files := afc.New(conn)
 	defer files.Close()
-	err = files.MakeDirectory(stagingDirectory)
+	err = files.MakeDirectory(ctx, stagingDirectory)
 	if err != nil {
 		return err
 	}
-	staged := path.Join(stagingDirectory, bundleID+".ipa")
+	staged := path.Join(stagingDirectory, bundleID+"-"+rand.Text()+".ipa")
 	defer func() {
-		if err := files.Remove(staged); err != nil {
+		if err := files.Remove(ctx, staged); err != nil {
 			s.logger.Warn("remove ", staged, ": ", err)
 		}
 	}()
-	err = files.Upload(staged, file)
+	err = files.Upload(ctx, staged, file)
 	if err != nil {
 		return E.Cause(err, "upload ", source)
 	}
@@ -221,7 +218,7 @@ func (s *Session) Install(ctx context.Context, source, bundleID string) error {
 		return err
 	}
 	defer install.Close()
-	return instproxy.Install(install, staged, bundleID)
+	return instproxy.Install(ctx, install, staged, bundleID)
 }
 
 func (s *Session) Uninstall(ctx context.Context, bundleID string) error {
@@ -234,13 +231,13 @@ func (s *Session) Uninstall(ctx context.Context, bundleID string) error {
 		return err
 	}
 	defer conn.Close()
-	return instproxy.Uninstall(conn, bundleID)
+	return instproxy.Uninstall(ctx, conn, bundleID)
 }
 
-func (s *Session) Launch(ctx context.Context, bundleID, payloadURL string, arguments []string) error {
+func (s *Session) Launch(ctx context.Context, bundleID string, arguments []string) error {
 	if s.virtual != nil {
-		if payloadURL != "" || len(arguments) > 0 {
-			return E.New("a virtual machine launches an app without a payload URL or arguments")
+		if len(arguments) > 0 {
+			return E.New("a virtual machine launches an app without arguments")
 		}
 		return s.virtual.control.launch(ctx, bundleID)
 	}
@@ -248,29 +245,24 @@ func (s *Session) Launch(ctx context.Context, bundleID, payloadURL string, argum
 	if err != nil {
 		return err
 	}
-	err = apps.Launch(ctx, target, bundleID, payloadURL, arguments, true, true)
-	if err == nil {
-		return nil
-	}
-	if locked, lockErr := target.Locked(ctx); lockErr == nil && locked {
-		return E.Cause1(device.ErrLocked, err)
-	}
-	return err
+	return device.LaunchRemoteApp(ctx, target, apps.LaunchOptions{
+		BundleID: bundleID, Arguments: arguments, TerminateExisting: true,
+	})
 }
 
-func (s *Session) installed(ctx context.Context, bundleID string) (instproxy.Application, bool, error) {
+func (s *Session) installed(ctx context.Context, bundleID string) (apps.App, bool, error) {
 	conn, err := s.service(ctx, instproxy.Service)
 	if err != nil {
-		return instproxy.Application{}, false, err
+		return apps.App{}, false, err
 	}
-	listed, err := instproxy.Browse(conn)
+	listed, err := instproxy.Browse(ctx, conn)
 	conn.Close()
 	if err != nil {
-		return instproxy.Application{}, false, err
+		return apps.App{}, false, err
 	}
-	index := slices.IndexFunc(listed, func(it instproxy.Application) bool { return it.BundleID == bundleID })
+	index := slices.IndexFunc(listed, func(it apps.App) bool { return it.BundleID == bundleID })
 	if index < 0 {
-		return instproxy.Application{}, false, nil
+		return apps.App{}, false, nil
 	}
 	return listed[index], true, nil
 }
@@ -280,41 +272,47 @@ func (s *Session) Terminate(ctx context.Context, bundleID string) error {
 		_, err := s.virtual.control.call(ctx, "apps.terminate", map[string]any{"bundle_id": bundleID})
 		return err
 	}
-	target, processes, err := s.processes(ctx, bundleID)
+	target, err := s.device(ctx)
 	if err != nil {
 		return err
 	}
-	for _, process := range processes {
-		if _, err = apps.Signal(ctx, target, process.PID, syscall.SIGKILL); err != nil {
+	return apps.Change(ctx, target, bundleID, func() error {
+		processes, err := s.processes(ctx, target, bundleID)
+		if err != nil {
 			return err
 		}
-	}
-	return nil
+		for _, process := range processes {
+			if _, err = apps.Signal(ctx, target, process.PID, syscall.SIGKILL); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (s *Session) Running(ctx context.Context, bundleID string) (bool, error) {
-	_, processes, err := s.processes(ctx, bundleID)
+	target, err := s.device(ctx)
+	if err != nil {
+		return false, err
+	}
+	processes, err := s.processes(ctx, target, bundleID)
 	return len(processes) > 0, err
 }
 
-func (s *Session) processes(ctx context.Context, bundleID string) (*coredevice.Device, []apps.Process, error) {
+func (s *Session) processes(ctx context.Context, target *coredevice.Device, bundleID string) ([]apps.Process, error) {
 	application, found, err := s.installed(ctx, bundleID)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if !found {
-		return nil, nil, E.New(bundleID, " is not installed")
+		return nil, E.New(bundleID, " is not installed")
 	}
 	bundle := strings.TrimPrefix(strings.TrimSuffix(application.Path, "/")+"/", "/private")
-	target, err := s.device(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
 	processes, err := apps.Processes(ctx, target)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return target, slices.DeleteFunc(processes, func(process apps.Process) bool {
+	return slices.DeleteFunc(processes, func(process apps.Process) bool {
 		return !strings.HasPrefix(strings.TrimPrefix(process.Executable, "/private"), bundle)
 	}), nil
 }
@@ -333,7 +331,7 @@ func (s *Session) Profiles(ctx context.Context) ([]Profile, error) {
 		return nil, err
 	}
 	defer conn.Close()
-	listed, err := misagent.Profiles(conn)
+	listed, err := misagent.Profiles(ctx, conn)
 	if err != nil {
 		return nil, err
 	}

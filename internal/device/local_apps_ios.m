@@ -117,14 +117,6 @@ enum {
     kTaskStateRunningActive = 4,
 };
 
-// SpringBoard wraps a refused launch in FBSOpenApplicationServiceErrorDomain 1
-// with the FBSOpenApplicationErrorDomain cause under NSUnderlyingErrorKey,
-// where 3 is Security, given for an untrusted profile, an invalid signature
-// or inadequate entitlements alike (iOS 17.3.1 21D61 FrontBoardServices,
-// SpringBoard).
-static NSString *const kOpenApplicationErrorDomain = @"FBSOpenApplicationErrorDomain";
-static const NSInteger kOpenApplicationSecurity = 3;
-
 static const int64_t kTerminationWait = NSEC_PER_SEC;
 static const useconds_t kTerminationPoll = 10000;
 
@@ -173,15 +165,6 @@ static NSString *errorMessageOf(NSError *error) {
 
 static char *copyString(NSString *string) {
     return strdup(string.UTF8String ?: "");
-}
-
-static bool errorCausedBy(NSError *error, NSString *domain, NSInteger code) {
-    for (; error != nil; error = error.userInfo[NSUnderlyingErrorKey]) {
-        if ([error.domain isEqualToString:domain] && error.code == code) {
-            return true;
-        }
-    }
-    return false;
 }
 
 static swipt_local_process_state processStateOf(id<SWRBSProcessState> state) {
@@ -283,8 +266,7 @@ static void openApplication(NSString *bundleID, NSDictionary<NSString *, id> *va
                      return;
                  }
                  NSString *failure = [NSString stringWithFormat:@"apps: launch %@: %@", bundleID, errorMessageOf(error)];
-                 bool untrusted = errorCausedBy(error, kOpenApplicationErrorDomain, kOpenApplicationSecurity);
-                 finishLaunch(handle, untrusted ? SWIPT_LOCAL_APPS_UNTRUSTED : SWIPT_LOCAL_APPS_FAILED, failure);
+                 finishLaunch(handle, SWIPT_LOCAL_APPS_FAILED, failure);
              }];
 }
 

@@ -185,15 +185,6 @@ export const launchApplication = (
     [bundleIdOf(bundleId), optionsOf(options, ["url", "restart"])],
     options,
   );
-export const enableJIT = (
-  bundleId: string,
-  options?: Options & { readonly pid?: number },
-) =>
-  act(
-    "device.enableJIT",
-    [bundleIdOf(bundleId), optionsOf(options, ["pid"])],
-    options,
-  );
 
 const pasteboardText = Object.freeze({
   get: (options?: Options) =>

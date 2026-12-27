@@ -4,10 +4,6 @@
 <dict>
 	<key>AppGroupIdentifier</key>
 	<string>$(APP_GROUP_IDENTIFIER)</string>
-	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array>
-		<string>$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*</string>
-	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDocumentTypes</key>
@@ -27,12 +23,11 @@
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
-		<string>localdevvpn</string>
+		<string>swipdebug</string>
 	</array>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_remotepairing._tcp</string>
-		<string>_remotepairing-pairable-host._tcp</string>
+		<string>_swipdebug._tcp</string>
 		<string>_swipt._tcp</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>

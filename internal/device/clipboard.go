@@ -8,7 +8,7 @@ import (
 
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
-	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
+	"github.com/swipt-automation/libcoredevice/pasteboard"
 	"github.com/swipt-automation/swipt/internal/fault"
 	"github.com/swipt-automation/swipt/internal/rfb"
 )

@@ -22,6 +22,21 @@ func (s *screenStream) deliver(next *imageNode) {
 	}
 }
 
+func (s *screenStream) framesFailed(frames liveFrames, err error) {
+	s.decoding.Lock()
+	defer s.decoding.Unlock()
+	if s.frames != frames {
+		return
+	}
+	s.access.Lock()
+	s.undecodable = failure(nameUnavailable, "graphics: the screen stopped delivering its frames: ", err)
+	latest := s.takeLatestLocked()
+	s.access.Unlock()
+	if latest != nil {
+		latest.release()
+	}
+}
+
 func frameNode(native nativeFrame, info screen.Info, turns int, time, timestamp float64) *imageNode {
 	source := &frameSource{native: native, width: info.Width, height: info.Height, turns: turns & 3}
 	if source.width <= 0 || source.height <= 0 {

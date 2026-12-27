@@ -59,10 +59,6 @@
         "description": "Bir aygıtı URL’siyle ekle; aygıt uzaktaysa veya belirteç gerektiriyorsa gereklidir"
       },
       "description": "Aygıtları yönet ve günlüklerini oku",
-      "jit": {
-        "description": "Çalışan bir uygulama için JIT’i etkinleştir",
-        "enabled": "{{bundleId}} için JIT etkinleştirildi"
-      },
       "list": {
         "all": "çevrimdışı aygıtları da listele",
         "description": "Aygıtları listele ve yerel ağda bulunanları ekle"
@@ -276,7 +272,6 @@
     "nightly": "nightly derlemeyi kullan",
     "noSetup": "Swipt’i ayarlamadan ve API’sini yayımlamadan",
     "noSetupAPI": "API’yi yerel ağda yayımlamadan",
-    "noSetupPair": "iOS’te Swipt’i eşlemeden",
     "passcodeType": "pin (4 veya 6 basamak, saptanmış), numeric veya alphanumeric",
     "sideloadPasscodeType": "iOS’te pin (saptanmış), numeric veya alphanumeric; Android’de pin, pattern, password veya none",
     "team": "Apple ekip ID’si, iOS’te birden fazla ekip varsa gerekli"
@@ -412,6 +407,7 @@
     "looking": "aygıtlarda Swipt aranıyor",
     "needsMacOS": "iOS’te Swipt’i yüklemek veya güncellemek için macOS gerekir; Swipt’i bir Mac’ten yükleyin, ardından burada \"swipt sideload setup\" ile ayarlayın.",
     "needsPrivilege": "Başlatmayı tamamlamak için {{device}} üzerindeki Swipt’te Shizuku veya root ayarlayın.",
+    "needsSwipDebug": "{{device}} üzerindeki Swipt’te SwipDebug ayarlarını tamamlayın.",
     "noAccount": "Xcode’da hesap yok; {{accounts}} bölümünde giriş yapın veya --team ID ile bir ekip seçin",
     "noAccountForTeam": "Xcode’da {{team}} ekibinin hesabı yok; {{accounts}} bölümünde ekibin Apple Hesabı ile giriş yapın.",
     "noCertificate": "Xcode’da geliştirme sertifikası yok; {{accounts}} › Manage Certificates bölümünden bir tane ekleyin veya --team ID ile bir ekip seçin",
@@ -425,9 +421,6 @@
     "notInstalledHint": "Swipt, {{device}} aygıtına yüklenmemiş; \"swipt sideload install\" ile yükleyin.",
     "notOnNetwork": "{{device}} yerel ağda bulunamadı; API URL’lerini Swipt › Geliştirici › Yerel Ağ bölümünde bulabilirsiniz.",
     "opening": "{{device}} aygıtında Swipt açılıyor",
-    "openingSettings": "{{device}} aygıtında Ayarlar açılıyor",
-    "opensAfterUnlock": "{{device}} aygıtının kilidi açıldığında açılır.",
-    "pairingFailed": "Eşleme başarısız oldu, bu nedenle Swipt bunun yerine Ayarlar’da eşleme yapacak: {{error}}",
     "preparingDiskImage": "{{device}} aygıtında geliştirici disk görüntüsü hazırlanıyor",
     "preparingSigning": "Xcode üzerinden {{team}} ekibiyle Swipt için imzalama hazırlanıyor",
     "removed": "{{build}}, {{device}} aygıtından kaldırıldı",
@@ -441,7 +434,6 @@
     "trusting": "Ayarlar’da {{developer}} geliştiricisine güveniliyor",
     "unlockPrompt": "Devam etmek için aygıtın kilidini açın.",
     "unlocking": "aygıtın kilidi açılıyor",
-    "untrusted": "Geliştiricisine henüz güvenilmiyor; {{device}} aygıtında açılan Ayarlar sayfasında güvenin, sonra Swipt’i açın.",
     "upToDate": "{{device}} aygıtındaki {{build}} zaten {{release}} sürümünde.",
     "updated": "{{build}}, {{device}} aygıtında güncellendi.",
     "waiting": "{{device}} aygıtı bekleniyor",

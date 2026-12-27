@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku പ്രവർത്തിക്കുന്നില്ല</string>
     <string name="privilege_shizuku_not_allowed">Shizuku ഉപയോഗിക്കാൻ Swipt-ന് അനുമതിയില്ല</string>
     <string name="privilege_shizuku_root">Shizuku റൂട്ട് ആയി പ്രവർത്തിക്കുന്നു</string>
-    <string name="privilege_root_denied">Swipt-ന് റൂട്ട് ആക്സസ് നിരസിച്ചു</string>
+    <string name="privilege_root_not_granted">Swipt-ന് റൂട്ട് ആക്സസ് ഇല്ല</string>
     <string name="privilege_exited">ഡിവൈസ് സർവീസ് നിലച്ചു</string>
     <string name="privilege_open_shizuku">Shizuku തുറക്കൂ</string>
     <string name="privilege_get_shizuku">Shizuku നേടൂ</string>

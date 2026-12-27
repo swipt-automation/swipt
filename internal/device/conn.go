@@ -11,8 +11,8 @@ import (
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
+	"github.com/swipt-automation/libcoredevice/accessibility"
+	"github.com/swipt-automation/libcoredevice/apps"
 )
 
 const keptModels = 16
@@ -52,7 +52,7 @@ func newConn(s *Connection, session context.Context, b backend) *conn {
 	c.ax = newAXWorker(c)
 	c.front = newForeground(c)
 	c.darwin = newDarwinNotifications(c)
-	if !s.options.Local {
+	if s.options.Mode != Local {
 		received, unsubscribe := c.events.subscribe(func(event Event) bool {
 			return event.Kind == EventDevice && event.Name == keybagLockStatus
 		})

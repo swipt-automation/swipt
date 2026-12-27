@@ -15,11 +15,11 @@ import (
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
-	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
-	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
+	"github.com/swipt-automation/libcoredevice/accessibility"
+	"github.com/swipt-automation/libcoredevice/diagnostics"
+	"github.com/swipt-automation/libcoredevice/display"
+	"github.com/swipt-automation/libcoredevice/hid"
+	"github.com/swipt-automation/libcoredevice/pasteboard"
 	"github.com/swipt-automation/swipt/internal/fault"
 )
 
@@ -66,10 +66,6 @@ type Phone struct {
 
 	locationAccess sync.Mutex
 	location       *simulatedLocation
-
-	jitAttach   sync.Mutex
-	jitAccess   sync.Mutex
-	jitSessions map[uint64]*jitSession
 }
 
 type simulatedLocation struct {
@@ -681,7 +677,7 @@ func (p *Phone) Environment() Environment {
 func (s *Connection) environmentLocked() Environment {
 	environment := Environment{
 		OSVersion:  s.info.OSVersion,
-		Jailbroken: s.options.Local,
+		Jailbroken: s.options.Mode == Local,
 		Languages:  []string{"en"},
 		TimeZone:   s.timeZone,
 	}
@@ -698,7 +694,7 @@ func (p *Phone) Info(ctx context.Context) (PhoneInfo, error) {
 	}
 	defer done()
 	info := c.backend.Info()
-	out := PhoneInfo{Name: *p.connection.name.Load(), Model: info.ProductType, OSVersion: info.OSVersion, Build: info.BuildVersion}
+	out := PhoneInfo{Name: p.connection.Name(), Model: info.ProductType, OSVersion: info.OSVersion, Build: info.BuildVersion}
 	queryCtx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	var (

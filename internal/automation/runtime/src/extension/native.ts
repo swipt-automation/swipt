@@ -20,6 +20,7 @@ export interface Native {
   random(length: number): Uint8Array;
   digest(algorithm: string, data: Uint8Array): Uint8Array;
   finish(failure: string, output: string, id?: string): void;
+  disableService(): void;
   emit(value: string): void;
   show(image: Uint8Array): void;
   match(

@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	clidata "github.com/swipt-automation/swipt/cli"
 	"github.com/swipt-automation/swipt/internal/proto"
@@ -50,7 +51,6 @@ var (
 	cachedAPKRegex       = regexp.MustCompile(`^Swipt-\d+\.apk$`)
 	cachedCleanupRegex   = regexp.MustCompile(`^Swipt-\d+(\.ipa|\.download)?$`)
 	cachedAPKCleanup     = regexp.MustCompile(`^Swipt-\d+\.apk(\.download)?$`)
-	diskImageEntryRegex  = regexp.MustCompile(`^Payload/[^/]+\.app/DeveloperDiskImage/(.+)$`)
 	noAccountsRegex      = regexp.MustCompile(`No Accounts?\b`)
 	certFailedRegex      = regexp.MustCompile(`(?i)signing certificate|certificateType`)
 	xcodeSelectRegex     = regexp.MustCompile(`requires Xcode|xcode-select`)
@@ -763,7 +763,7 @@ func makeTeamChoices(teams []xcodeTeam) []choice[string] {
 type targetFilter struct {
 	label string
 	empty string
-	match func(context.Context, targetDevice) bool
+	match func(context.Context, targetDevice) (bool, error)
 }
 
 type targetQuery struct {
@@ -791,93 +791,7 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 	searchCtx, cancelSearch := context.WithCancel(ctx)
 	defer cancelSearch()
 
-	if given != "" || !interactive(opts) {
-		var mu sync.Mutex
-		var devices []targetDevice
-		var iosFailure error
-		err := stepVoid(t("driver.lookingForDevices"), true, func(func(string)) error {
-			var wg sync.WaitGroup
-			if hasIOS {
-				wg.Go(func() {
-					lErr := listIOSDevices(searchCtx, query.virtual, func(d iosDevice) {
-						td := targetDevice{platform: "ios", ios: d}
-						mu.Lock()
-						devices = append(devices, td)
-						mu.Unlock()
-						if given != "" && td.matchesIdentifier(given) {
-							cancelSearch()
-						}
-					})
-					if lErr != nil && searchCtx.Err() == nil {
-						mu.Lock()
-						iosFailure = lErr
-						mu.Unlock()
-					}
-				})
-			}
-			if hasAndroid {
-				wg.Go(func() {
-					_ = listAndroidDevices(searchCtx, given, query.virtual, func(d androidDevice) {
-						td := targetDevice{platform: "android", android: d}
-						mu.Lock()
-						devices = append(devices, td)
-						mu.Unlock()
-						if given != "" && td.matchesIdentifier(given) {
-							cancelSearch()
-						}
-					})
-				})
-			}
-			wg.Wait()
-			return ctx.Err()
-		})
-		if err != nil {
-			return targetDevice{}, err
-		}
-		if given != "" {
-			for _, dev := range devices {
-				if dev.matchesIdentifier(given) {
-					return dev, nil
-				}
-			}
-		}
-		matches := devices
-		if given != "" {
-			matches = nil
-			for _, dev := range devices {
-				if sameName(labelName(dev.name()), labelName(given)) {
-					matches = append(matches, dev)
-				}
-			}
-		}
-		if (given != "" || !query.required) && len(matches) == 1 {
-			return matches[0], nil
-		}
-		if len(devices) == 0 {
-			if iosFailure != nil && !hasAndroid {
-				return targetDevice{}, iosFailure
-			}
-			return targetDevice{}, noTargetDevice(hasIOS)
-		}
-		var reason string
-		switch {
-		case given == "":
-			reason = t("sideload.chooseDeviceHint")
-		case len(matches) == 0:
-			reason = tr("sideload.deviceNotFound", vars{"name": given})
-		default:
-			reason = tr("sideload.ambiguousDevice", vars{"name": given})
-		}
-		lines := make([]string, len(devices))
-		for i, dev := range devices {
-			lines[i] = "  " + dev.name() + "  " + dev.identifier()
-		}
-		if given != "" && len(matches) == 0 && hasIOS {
-			lines = append(lines, t("driver.pairHint"))
-		}
-		return targetDevice{}, E.New(tr("sideload.connectedDevices", vars{"reason": reason}), "\n", strings.Join(lines, "\n"))
-	}
-
+	prompt := interactive(opts)
 	var mu sync.Mutex
 	var devices []targetDevice
 	var choices []choice[targetDevice]
@@ -930,6 +844,13 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 	emitDevice := func(dev targetDevice) {
 		mu.Lock()
 		devices = append(devices, dev)
+		if !prompt {
+			mu.Unlock()
+			if given != "" && dev.matchesIdentifier(given) {
+				cancelSearch()
+			}
+			return
+		}
 		if query.filter == nil {
 			choices = append(choices, toChoice(dev))
 			mu.Unlock()
@@ -940,22 +861,26 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 		mu.Unlock()
 		notify()
 		go func() {
-			matched := query.filter.match(searchCtx, dev)
+			matched, err := query.filter.match(searchCtx, dev)
 			mu.Lock()
 			pending--
-			if searchCtx.Err() == nil && matched {
-				choices = append(choices, toChoice(dev))
+			if searchCtx.Err() == nil {
+				if err != nil {
+					failure = E.Errors(failure, err)
+				} else if matched {
+					choices = append(choices, toChoice(dev))
+				}
 			}
 			mu.Unlock()
 			notify()
 		}()
 	}
 
-	finishSource := func(err error, recordErr bool) {
+	finishSource := func(err error) {
 		mu.Lock()
 		remainingSources--
-		if recordErr && err != nil && searchCtx.Err() == nil && !hasAndroid {
-			failure = err
+		if err != nil && searchCtx.Err() == nil {
+			failure = E.Errors(failure, err)
 		}
 		mu.Unlock()
 		notify()
@@ -966,15 +891,15 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 			err := listIOSDevices(searchCtx, query.virtual, func(d iosDevice) {
 				emitDevice(targetDevice{platform: "ios", ios: d})
 			})
-			finishSource(err, true)
+			finishSource(err)
 		}()
 	}
 	if hasAndroid {
 		go func() {
-			err := listAndroidDevices(searchCtx, "", query.virtual, func(d androidDevice) {
+			err := listAndroidDevices(searchCtx, given, query.virtual, func(d androidDevice) {
 				emitDevice(targetDevice{platform: "android", android: d})
 			})
-			finishSource(err, false)
+			finishSource(err)
 		}()
 	}
 
@@ -992,14 +917,8 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 				return ctx.Err()
 			}
 			mu.Lock()
-			fail := failure
-			done := remainingSources == 0
-			empty := len(choices) == 0
 			isReady := ready()
 			mu.Unlock()
-			if fail != nil && done && empty {
-				return fail
-			}
 			if isReady {
 				return nil
 			}
@@ -1009,6 +928,52 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 			case <-ch:
 			}
 		}
+	}
+
+	if !prompt {
+		if err := stepVoid(t("driver.lookingForDevices"), true, func(func(string)) error {
+			return waitFor(func() bool { return remainingSources == 0 })
+		}); err != nil {
+			return targetDevice{}, err
+		}
+		if len(devices) == 0 {
+			if failure != nil {
+				return targetDevice{}, failure
+			}
+			return targetDevice{}, noTargetDevice(hasIOS)
+		}
+		matches := devices
+		if given != "" {
+			if dev := common.Find(devices, func(dev targetDevice) bool { return dev.matchesIdentifier(given) }); dev.platform != "" {
+				return dev, nil
+			}
+			matches = common.Filter(devices, func(dev targetDevice) bool {
+				return sameName(labelName(dev.name()), labelName(given))
+			})
+		}
+		if (given != "" || !query.required) && len(matches) == 1 {
+			return matches[0], nil
+		}
+		var reason string
+		switch {
+		case given == "":
+			reason = t("sideload.chooseDeviceHint")
+		case len(matches) == 0:
+			reason = tr("sideload.deviceNotFound", vars{"name": given})
+		default:
+			reason = tr("sideload.ambiguousDevice", vars{"name": given})
+		}
+		lines := common.Map(devices, func(dev targetDevice) string {
+			return "  " + dev.name() + "  " + dev.identifier()
+		})
+		if len(matches) == 0 && hasIOS {
+			lines = append(lines, t("driver.pairHint"))
+		}
+		diagnostic := E.New(tr("sideload.connectedDevices", vars{"reason": reason}), "\n", strings.Join(lines, "\n"))
+		if len(matches) == 0 {
+			return targetDevice{}, E.Errors(diagnostic, failure)
+		}
+		return targetDevice{}, diagnostic
 	}
 
 	settleAutoSelect := func() error {
@@ -1067,6 +1032,9 @@ func findTargetDevice(ctx context.Context, opts promptOptions, query targetQuery
 	mu.Unlock()
 
 	if choiceCount == 0 {
+		if failure != nil {
+			return targetDevice{}, failure
+		}
 		if devCount == 0 || query.filter == nil {
 			return targetDevice{}, noTargetDevice(hasIOS)
 		}
@@ -1135,14 +1103,12 @@ type installedAppCache struct {
 	mu      sync.Mutex
 	ios     map[string][]swiptInstalledApp
 	android map[string]*iosApplication
-	seenAnd map[string]bool
 }
 
 func newInstalledAppCache() *installedAppCache {
 	return &installedAppCache{
 		ios:     make(map[string][]swiptInstalledApp),
 		android: make(map[string]*iosApplication),
-		seenAnd: make(map[string]bool),
 	}
 }
 
@@ -1150,29 +1116,31 @@ func sideloadedDeviceFilter(cache *installedAppCache, empty string) *targetFilte
 	return &targetFilter{
 		label: t("sideload.looking"),
 		empty: empty,
-		match: func(ctx context.Context, dev targetDevice) bool {
+		match: func(ctx context.Context, dev targetDevice) (bool, error) {
 			if dev.platform == "android" {
 				if !dev.android.authorized {
-					return true
+					return true, nil
 				}
 				app, err := androidSwiptApp(ctx, dev.android)
 				if err != nil {
-					return ctx.Err() == nil
+					return false, err
 				}
 				cache.mu.Lock()
 				cache.android[dev.android.id] = app
-				cache.seenAnd[dev.android.id] = true
 				cache.mu.Unlock()
-				return app != nil
+				return app != nil, nil
+			}
+			if !dev.ios.Paired {
+				return true, nil
 			}
 			found, err := listSwiptApps(ctx, dev.ios)
 			if err != nil {
-				return ctx.Err() == nil
+				return false, err
 			}
 			cache.mu.Lock()
 			cache.ios[dev.ios.UDID] = found
 			cache.mu.Unlock()
-			return len(found) > 0
+			return len(found) > 0, nil
 		},
 	}
 }
@@ -1280,7 +1248,7 @@ func locateIOSInstallation(ctx context.Context, opts promptOptions, dev iosDevic
 func locateAndroidInstallation(ctx context.Context, dev androidDevice, cache *installedAppCache) (*iosApplication, error) {
 	if cache != nil {
 		cache.mu.Lock()
-		app, seen := cache.android[dev.id], cache.seenAnd[dev.id]
+		app, seen := cache.android[dev.id]
 		cache.mu.Unlock()
 		if seen {
 			return app, nil
@@ -1387,7 +1355,6 @@ func downloadCachedIPA(ctx context.Context, release resolvedRelease) (string, er
 	}
 	partial := target + ".download"
 	_ = os.RemoveAll(partial)
-	diskImgDir, _ := diskImageDirectory()
 
 	if err := stepVoid(tr("sideload.downloading", vars{
 		"version": release.version,
@@ -1404,14 +1371,9 @@ func downloadCachedIPA(ctx context.Context, release resolvedRelease) (string, er
 			partial,
 			donorZips,
 			func(entry string) []string {
-				var cands []string
-				if m := diskImageEntryRegex.FindStringSubmatch(entry); m != nil && diskImgDir != "" {
-					cands = append(cands, filepath.Join(diskImgDir, filepath.FromSlash(m[1])))
-				}
-				for _, prev := range previousDirs {
-					cands = append(cands, filepath.Join(prev, filepath.FromSlash(entry)))
-				}
-				return cands
+				return common.Map(previousDirs, func(prev string) string {
+					return filepath.Join(prev, filepath.FromSlash(entry))
+				})
 			},
 			func(received int64, total int64) {
 				update(progressText(received, total))
@@ -1665,52 +1627,10 @@ func configureAndOpenAndroid(ctx context.Context, setup setupFlags, dev androidD
 	return printPublishedAPI(ctx, dev.name)
 }
 
-func pairIOSApp(ctx context.Context, dev iosDevice, id string, overwrite bool) (bool, error) {
-	if !overwrite {
-		alreadyPaired, err := step(tr("sideload.checking", vars{"device": dev.Name}), true, func(func(string)) (bool, error) {
-			return hasAppPairing(ctx, dev, id)
-		})
-		if err != nil {
-			return false, err
-		}
-		if alreadyPaired {
-			return false, nil
-		}
-	}
-	err := stepVoid(tr("driver.pairing", vars{"device": dev.Name}), false, func(func(string)) error {
-		return saveAppPairing(ctx, dev, id)
-	})
-	if err != nil {
-		if ctx.Err() != nil {
-			return false, ctx.Err()
-		}
-		fmt.Fprintln(os.Stderr, tr("sideload.pairingFailed", vars{"error": err.Error()}))
-		return false, nil
-	}
-	return true, nil
-}
-
-func launchIOSAppHandlingState(ctx context.Context, dev iosDevice, id string) error {
-	err := stepVoid(tr("sideload.opening", vars{"device": dev.Name}), false, func(func(string)) error {
+func openIOSApp(ctx context.Context, dev iosDevice, id string) error {
+	return stepVoid(tr("sideload.opening", vars{"device": dev.Name}), false, func(func(string)) error {
 		return iosLaunchApp(ctx, dev, id, nil)
 	})
-	if err == nil {
-		return nil
-	}
-	if _, ok := failedWithDriverCode(err, driverErrUntrusted); ok {
-		if sErr := stepVoid(tr("sideload.openingSettings", vars{"device": dev.Name}), false, func(func(string)) error {
-			return iosOpenSettings(ctx, dev, "prefs:root=General&path=ManagedConfigurationList")
-		}); sErr != nil {
-			return sErr
-		}
-		fmt.Println(tr("sideload.untrusted", vars{"device": dev.Name}))
-		return nil
-	}
-	if _, ok := failedWithDriverCode(err, driverErrLocked); ok {
-		fmt.Println(tr("sideload.opensAfterUnlock", vars{"device": dev.Name}))
-		return nil
-	}
-	return err
 }
 
 func launchIOSAppUnlocking(ctx context.Context, dev iosDevice, id string, args []string) error {
@@ -1755,46 +1675,49 @@ func trustMessagesJSON() string {
 		"unlocking":        t("sideload.unlocking"),
 		"trusting":         tr("sideload.trusting", vars{"developer": "{developer}"}),
 		"running":          tr("sideload.running", vars{"app": "{app}"}),
-		"trusted":          tr("sideload.trusted", vars{"developer": "{developer}"}),
 	}
 	encoded, _ := marshalJSONString(payload, "")
 	return encoded
 }
 
-func trustAndOpenIOS(ctx context.Context, setup setupFlags, dev iosDevice, id string, given *passcodeConfig, updated bool) error {
+func trustAndOpenIOS(ctx context.Context, setup setupFlags, dev iosDevice, id string, given *passcodeConfig, updated bool) (bool, error) {
 	publishes := !setup.noSetupAPI
 	trustScriptBytes, err := clidata.Assets.ReadFile("sideload/trust.js")
 	if err != nil {
-		return err
+		return false, err
 	}
 	trustScript := string(trustScriptBytes)
 	messagesJSON := trustMessagesJSON()
 
 	var bufferedLines []*proto.ConsoleOutput
 	var scriptFailure *proto.ScriptError
+	var launchErr error
+	var needsSwipDebug bool
 	passcode := given
 
 	stepErr := stepVoid(tr("sideload.opening", vars{"device": dev.Name}), false, func(update func(string)) error {
+		launchArgs := []string{"--device-name=" + dev.Name}
+		if publishes {
+			launchArgs = append(launchArgs, publishLocalArgument)
+		}
 		if updated {
-			var launchArgs []string
-			if publishes {
-				launchArgs = []string{publishLocalArgument}
-			}
 			lErr := launchIOSAppUnlocking(ctx, dev, id, launchArgs)
 			if lErr == nil {
 				return nil
 			}
-			_, isUntrusted := failedWithDriverCode(lErr, driverErrUntrusted)
-			_, isLocked := failedWithDriverCode(lErr, driverErrLocked)
-			if !isUntrusted && !isLocked {
+			if _, security := failedWithDriverCode(lErr, driverErrLaunchSecurity); security {
+				launchErr = lErr
+			} else if _, locked := failedWithDriverCode(lErr, driverErrLocked); !locked {
 				return lErr
 			}
 		}
-		if passcode == nil {
-			passcode, _ = savedAppPasscode(ctx, dev, id)
-		}
-		if tErr := iosTerminateApp(ctx, dev, id); tErr != nil {
-			return tErr
+		if launchErr == nil {
+			if passcode == nil {
+				passcode, _ = savedAppPasscode(ctx, dev, id)
+			}
+			if tErr := iosTerminateApp(ctx, dev, id); tErr != nil {
+				return tErr
+			}
 		}
 		unlockMode := ""
 		if passcode != nil {
@@ -1829,12 +1752,11 @@ func trustAndOpenIOS(ctx context.Context, setup setupFlags, dev iosDevice, id st
 		defer driven.stopAndWait()
 
 		client := newClient(localEndpoint)
-		runTrust := func(extraArgs []string) error {
-			reqArgs := append([]string{messagesJSON}, extraArgs...)
+		runTrust := func(mode string, result any, args ...string) error {
 			sErr := invokeServerStream[proto.ExecuteResponse](ctx, client, "/swipt.REPLService/Execute", &proto.ExecuteRequest{
 				Code:    trustScript,
-				Args:    reqArgs,
-				Program: true,
+				Args:    append([]string{messagesJSON, id, mode}, args...),
+				Program: result == nil,
 			}, func(resp *proto.ExecuteResponse) error {
 				switch part := resp.Part.(type) {
 				case *proto.ExecuteResponse_Console:
@@ -1843,6 +1765,8 @@ func trustAndOpenIOS(ctx context.Context, setup setupFlags, dev iosDevice, id st
 					} else {
 						bufferedLines = append(bufferedLines, part.Console)
 					}
+				case *proto.ExecuteResponse_Value:
+					return json.Unmarshal([]byte(part.Value.Json), result)
 				case *proto.ExecuteResponse_Error:
 					scriptFailure = part.Error
 				}
@@ -1852,40 +1776,45 @@ func trustAndOpenIOS(ctx context.Context, setup setupFlags, dev iosDevice, id st
 				return sErr
 			}
 			if scriptFailure != nil {
-				return E.New(scriptFailure.Message)
+				return E.New(failureText(scriptFailure))
 			}
 			return nil
 		}
 
-		var launchArgs []string
-		var promptArgs []string
+		var promptMode string
 		if publishes {
-			launchArgs = []string{setupLaunchArgument, publishLocalArgument}
+			launchArgs = append(launchArgs, setupLaunchArgument)
 		} else {
-			promptArgs = []string{"no-prompts"}
+			promptMode = "no-prompts"
 		}
 
-		if rErr := runTrust(append([]string{id, "unlock", unlockMode, ""}, promptArgs...)); rErr != nil {
-			return rErr
-		}
-		update("")
-		if lErr := iosLaunchApp(ctx, dev, id, launchArgs); lErr != nil {
-			de, isUntrusted := failedWithDriverCode(lErr, driverErrUntrusted)
-			if !isUntrusted {
-				return lErr
-			}
-			if rErr := runTrust(append([]string{id, "trust", "", de.message}, promptArgs...)); rErr != nil {
+		if launchErr == nil {
+			if rErr := runTrust("unlock", nil, unlockMode, promptMode); rErr != nil {
 				return rErr
 			}
 			update("")
-			if lErr2 := iosLaunchApp(ctx, dev, id, launchArgs); lErr2 != nil {
-				return lErr2
-			}
+			launchErr = iosLaunchApp(ctx, dev, id, launchArgs)
 		}
-		if publishes {
-			if rErr := runTrust([]string{id, "prompts"}); rErr != nil {
+		if launchErr != nil {
+			if _, security := failedWithDriverCode(launchErr, driverErrLaunchSecurity); !security {
+				return launchErr
+			}
+			var developer string
+			if rErr := runTrust("trust", &developer, "", promptMode); rErr != nil {
 				return rErr
 			}
+			if developer == "" {
+				return launchErr
+			}
+			update("")
+			launchErr = iosLaunchApp(ctx, dev, id, launchArgs)
+			if launchErr != nil {
+				return launchErr
+			}
+			bufferedLines = append(bufferedLines, &proto.ConsoleOutput{Text: tr("sideload.trusted", vars{"developer": developer})})
+		}
+		if publishes {
+			return runTrust("prompts", &needsSwipDebug)
 		}
 		return nil
 	})
@@ -1897,16 +1826,19 @@ func trustAndOpenIOS(ctx context.Context, setup setupFlags, dev iosDevice, id st
 			fmt.Println(out.Text)
 		}
 	}
+	if launchErr != nil {
+		return false, E.Errors(launchErr, stepErr)
+	}
 	if stepErr != nil && scriptFailure == nil {
-		return stepErr
+		return false, stepErr
 	}
 	if scriptFailure != nil {
 		if passcode == nil && scriptFailure.Name == "UnavailableError" && deviceLockedMsgRegex.MatchString(scriptFailure.Message) {
-			return E.New(tr("sideload.locked", vars{"device": dev.Name, "message": scriptFailure.Message}))
+			return false, E.New(tr("sideload.locked", vars{"device": dev.Name, "message": scriptFailure.Message}))
 		}
-		return printScriptError(scriptFailure)
+		return false, printScriptError(scriptFailure)
 	}
-	return nil
+	return needsSwipDebug, nil
 }
 
 func openConfiguredIOS(ctx context.Context, setup setupFlags, dev iosDevice, id string, passcode *passcodeConfig, updated bool) error {
@@ -1914,6 +1846,7 @@ func openConfiguredIOS(ctx context.Context, setup setupFlags, dev iosDevice, id 
 	if dev.Virtual {
 		if err := stepVoid(tr("sideload.opening", vars{"device": dev.Name}), false, func(func(string)) error {
 			if err := saveAppPreferences(ctx, dev, id, map[string]any{
+				"deviceName":                   dev.Name,
 				"autoUnlockSetUp":              true,
 				"developerLocalNetworkEnabled": publishes,
 			}); err != nil {
@@ -1929,8 +1862,13 @@ func openConfiguredIOS(ctx context.Context, setup setupFlags, dev iosDevice, id 
 			return err
 		}
 	} else {
-		if err := trustAndOpenIOS(ctx, setup, dev, id, passcode, updated); err != nil {
+		needsSwipDebug, err := trustAndOpenIOS(ctx, setup, dev, id, passcode, updated)
+		if err != nil {
 			return err
+		}
+		if needsSwipDebug {
+			fmt.Println(tr("sideload.needsSwipDebug", vars{"device": dev.Name}))
+			return nil
 		}
 	}
 	if publishes {
@@ -2046,16 +1984,9 @@ func installAndOpenApp(ctx context.Context, setup setupFlags, dev targetDevice, 
 		}
 	}
 	if setup.noSetup {
-		return launchIOSAppHandlingState(ctx, dev.ios, id)
+		return openIOSApp(ctx, dev.ios, id)
 	}
-	paired := false
-	if !setup.noSetupPair {
-		paired, err = pairIOSApp(ctx, dev.ios, id, false)
-		if err != nil {
-			return err
-		}
-	}
-	return openConfiguredIOS(ctx, setup, dev.ios, id, passcode, current != nil && !paired)
+	return openConfiguredIOS(ctx, setup, dev.ios, id, passcode, current != nil)
 }
 
 func deployAndroidSideload(ctx context.Context, opts *sideloadFlags, promptOpts promptOptions, dev androidDevice, current *iosApplication, updateOnly bool) error {
@@ -2128,44 +2059,21 @@ func deployIOSSideload(ctx context.Context, opts *sideloadFlags, promptOpts prom
 			if signing != nil && !signing.expiration.IsZero() {
 				fmt.Println(tr("sideload.expiration", vars{"expiration": expirationText(signing.expiration)}))
 			}
-			saves := !updateOnly && passcode != nil
-			pairs := false
-			if !opts.setup.noSetup && !opts.setup.noSetupPair {
-				hasPair, pErr := step(tr("sideload.checking", vars{"device": dev.Name}), true, func(func(string)) (bool, error) {
-					return hasAppPairing(ctx, dev, id)
-				})
-				if pErr != nil {
-					return pErr
-				}
-				pairs = !hasPair
-			}
-			if !saves && !pairs {
+			if updateOnly || passcode == nil {
 				return nil
 			}
 			if err = prepareIOSDiskImage(ctx, dev); err != nil {
 				return err
 			}
-			if saves {
-				if err = stepVoid(t("sideload.settingUpAutoUnlock"), false, func(func(string)) error {
-					return setUpAutoUnlock(ctx, dev, id, *passcode)
-				}); err != nil {
-					return err
-				}
+			if err = stepVoid(t("sideload.settingUpAutoUnlock"), false, func(func(string)) error {
+				return setUpAutoUnlock(ctx, dev, id, *passcode)
+			}); err != nil {
+				return err
 			}
 			if opts.setup.noSetup {
-				return launchIOSAppHandlingState(ctx, dev, id)
+				return openIOSApp(ctx, dev, id)
 			}
-			paired := false
-			if pairs {
-				paired, err = pairIOSApp(ctx, dev, id, true)
-				if err != nil {
-					return err
-				}
-			}
-			if saves || paired {
-				return openConfiguredIOS(ctx, opts.setup, dev, id, passcode, false)
-			}
-			return nil
+			return openConfiguredIOS(ctx, opts.setup, dev, id, passcode, false)
 		}
 		if !replaces && installed > release.build {
 			return E.New(tr("sideload.renewalNeedsDowngrade", params))
@@ -2331,11 +2239,6 @@ func sideloadCommand() *cobra.Command {
 				if err = stepVoid(t("sideload.settingUpAutoUnlock"), false, func(func(string)) error {
 					return setUpAutoUnlock(ctx, dev.ios, id, *passcode)
 				}); err != nil {
-					return err
-				}
-			}
-			if !opts.setup.noSetupPair {
-				if _, err = pairIOSApp(ctx, dev.ios, id, true); err != nil {
 					return err
 				}
 			}

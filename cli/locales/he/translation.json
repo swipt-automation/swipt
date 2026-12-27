@@ -63,10 +63,6 @@
         "description": "הוספת מכשיר לפי כתובת ה-URL שלו; נדרש כשהמכשיר מרוחק או דורש אסימון"
       },
       "description": "ניהול המכשירים וקריאת היומנים שלהם",
-      "jit": {
-        "description": "הפעלת JIT עבור יישום שפועל",
-        "enabled": "JIT הופעל עבור {{bundleId}}"
-      },
       "list": {
         "all": "הצגה גם של המכשירים הלא מקוונים",
         "description": "הצגת רשימת המכשירים והוספת אלה שנמצאו ברשת המקומית"
@@ -280,7 +276,6 @@
     "nightly": "שימוש בגרסת nightly",
     "noSetup": "בלי להגדיר את Swipt או לפרסם את ה-API שלו",
     "noSetupAPI": "בלי לפרסם את ה-API ברשת המקומית",
-    "noSetupPair": "בלי לקשר את Swipt ב-iOS",
     "passcodeType": "‏pin (4 או 6 ספרות, ברירת מחדל), numeric או alphanumeric",
     "sideloadPasscodeType": "‏pin (ברירת מחדל), numeric או alphanumeric ב-iOS; ‏pin, ‏pattern, ‏password או none ב-Android",
     "team": "מזהה צוות של Apple; חובה ב-iOS אם יש יותר מצוות אחד"
@@ -416,6 +411,7 @@
     "looking": "מחפש את Swipt במכשירים",
     "needsMacOS": "התקנה או עדכון של Swipt ב-iOS דורשים macOS; יש להתקין אותו מ-Mac ואז להגדיר אותו כאן באמצעות \"swipt sideload setup\".",
     "needsPrivilege": "יש להגדיר Shizuku או root ב-Swipt ב-{{device}} כדי להשלים את הפעלתו.",
+    "needsSwipDebug": "יש להשלים את הגדרת SwipDebug ב-Swipt ב-{{device}}.",
     "noAccount": "ב-Xcode אין חשבון; יש להתחבר ב-{{accounts}} או לבחור צוות באמצעות --team ID",
     "noAccountForTeam": "ב-Xcode אין חשבון עבור הצוות {{team}}; יש להתחבר באמצעות חשבון Apple של הצוות ב-{{accounts}}.",
     "noCertificate": "ב-Xcode אין אישור פיתוח; יש להוסיף אישור ב-{{accounts}} › Manage Certificates או לבחור צוות באמצעות --team ID",
@@ -429,9 +425,6 @@
     "notInstalledHint": "‏Swipt לא מותקן ב-{{device}}; יש להתקין אותו באמצעות \"swipt sideload install\".",
     "notOnNetwork": "‏{{device}} לא נמצא ברשת המקומית; כתובות ה-URL של ה-API מופיעות ב״Swipt״ › ״מפתחים״ › ״רשת מקומית״.",
     "opening": "פותח את Swipt ב-{{device}}",
-    "openingSettings": "פותח את ״הגדרות״ ב-{{device}}",
-    "opensAfterUnlock": "‏Swipt ייפתח אחרי ביטול הנעילה של {{device}}.",
-    "pairingFailed": "הקישור נכשל, ולכן Swipt יבצע את הקישור ב״הגדרות״: {{error}}",
     "preparingDiskImage": "מכין את תמונת הדיסק למפתחים ב-{{device}}",
     "preparingSigning": "מכין חתימה עבור Swipt עם הצוות {{team}} באמצעות Xcode",
     "removed": "‏{{build}} הוסר מ-{{device}}",
@@ -445,7 +438,6 @@
     "trusting": "נותן אמון ב-{{developer}} ב״הגדרות״",
     "unlockPrompt": "יש לבטל את נעילת המכשיר כדי להמשיך.",
     "unlocking": "מבטל את נעילת המכשיר",
-    "untrusted": "המפתח של Swipt עדיין לא מהימן; יש לתת בו אמון בדף ״הגדרות״ שנפתח ב-{{device}} ואז לפתוח את Swipt.",
     "upToDate": "‏{{build}} ב-{{device}} הוא כבר {{release}}.",
     "updated": "‏{{build}} עודכן ב-{{device}}.",
     "waiting": "ממתין ל-{{device}}",

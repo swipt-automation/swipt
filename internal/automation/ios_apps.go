@@ -11,8 +11,8 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
+	"github.com/swipt-automation/libcoredevice/apps"
 	"github.com/swipt-automation/swipt/internal/atomicfile"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
 	"github.com/swipt-automation/swipt/internal/device"
 )
 

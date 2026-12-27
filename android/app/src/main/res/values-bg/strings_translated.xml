@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku не работи</string>
     <string name="privilege_shizuku_not_allowed">Swipt няма разрешение да използва Shizuku</string>
     <string name="privilege_shizuku_root">Shizuku работи като root</string>
-    <string name="privilege_root_denied">На Swipt е отказан root достъп</string>
+    <string name="privilege_root_not_granted">Swipt няма root достъп</string>
     <string name="privilege_exited">Услугата за устройството спря да работи</string>
     <string name="privilege_open_shizuku">Отвори Shizuku</string>
     <string name="privilege_get_shizuku">Изтегли Shizuku</string>

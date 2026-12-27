@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku 未在執行</string>
     <string name="privilege_shizuku_not_allowed">Swipt 未獲准使用 Shizuku</string>
     <string name="privilege_shizuku_root">Shizuku 正在以 root 身分執行</string>
-    <string name="privilege_root_denied">Swipt 的 root 權限要求被拒絕</string>
+    <string name="privilege_root_not_granted">Swipt 沒有 root 權限</string>
     <string name="privilege_exited">裝置服務已停止</string>
     <string name="privilege_open_shizuku">開啟 Shizuku</string>
     <string name="privilege_get_shizuku">取得 Shizuku</string>

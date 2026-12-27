@@ -67,10 +67,6 @@
         "description": "Pridėti įrenginį pagal jo URL adresą; būtina, kai įrenginys nuotolinis arba reikia žetono"
       },
       "description": "Tvarkyti įrenginius ir skaityti jų žurnalus",
-      "jit": {
-        "description": "Įjungti JIT veikiančiai programai",
-        "enabled": "JIT įjungta: {{bundleId}}"
-      },
       "list": {
         "all": "išvardyti ir neprisijungusius įrenginius",
         "description": "Išvardyti įrenginius ir pridėti vietiniame tinkle rastus"
@@ -284,7 +280,6 @@
     "nightly": "naudoti naktinę versiją",
     "noSetup": "nenustatyti „Swipt” ir neskelbti jos API",
     "noSetupAPI": "neskelbti API vietiniame tinkle",
-    "noSetupPair": "nesusieti „Swipt” sistemoje „iOS”",
     "passcodeType": "pin (4 arba 6 skaitmenys, numatytoji reikšmė), numeric arba alphanumeric",
     "sideloadPasscodeType": "pin (numatytoji reikšmė), numeric arba alphanumeric sistemoje „iOS”; pin, pattern, password arba none sistemoje „Android”",
     "team": "„Apple” komandos ID, privalomas „iOS”, jei komandų yra kelios"
@@ -420,6 +415,7 @@
     "looking": "ieškoma „Swipt” įrenginiuose",
     "needsMacOS": "Norint įdiegti arba atnaujinti „Swipt” sistemoje „iOS”, reikia „macOS”; įdiekite ją iš „Mac” kompiuterio, tada nustatykite čia naudodami \"swipt sideload setup\".",
     "needsPrivilege": "Nustatykite „Shizuku” arba „root” programoje „Swipt” įrenginyje {{device}}, kad baigtumėte ją paleisti.",
+    "needsSwipDebug": "Užbaikite „SwipDebug” nustatymą programoje „Swipt” įrenginyje {{device}}.",
     "noAccount": "Programoje „Xcode” nėra paskyros; prisijunkite skiltyje {{accounts}} arba pasirinkite komandą naudodami --team ID",
     "noAccountForTeam": "Programoje „Xcode” nėra komandos {{team}} paskyros; prisijunkite jos „Apple” paskyra skiltyje {{accounts}}.",
     "noCertificate": "Programoje „Xcode” nėra kūrimo sertifikato; pridėkite jį skiltyje {{accounts}} › Manage Certificates arba pasirinkite komandą naudodami --team ID",
@@ -433,9 +429,6 @@
     "notInstalledHint": "„Swipt” neįdiegta įrenginyje {{device}}; įdiekite ją naudodami \"swipt sideload install\".",
     "notOnNetwork": "Įrenginys {{device}} nerastas vietiniame tinkle; jo API URL adresus rasite skiltyje „Swipt” › „Kūrėjas” › „Vietinis tinklas”.",
     "opening": "įrenginyje {{device}} atidaroma „Swipt”",
-    "openingSettings": "įrenginyje {{device}} atidaroma programa „Nustatymai”",
-    "opensAfterUnlock": "Ji atsidarys, kai įrenginys {{device}} bus atrakintas.",
-    "pairingFailed": "Susieti nepavyko, todėl „Swipt” susies programoje „Nustatymai”: {{error}}",
     "preparingDiskImage": "įrenginyje {{device}} ruošiamas kūrėjo disko vaizdas",
     "preparingSigning": "per „Xcode” ruošiamas „Swipt” pasirašymas komandos {{team}} vardu",
     "removed": "{{build}} pašalinta iš įrenginio {{device}}",
@@ -449,7 +442,6 @@
     "trusting": "programoje „Nustatymai” pasitikima kūrėju {{developer}}",
     "unlockPrompt": "Atrakinkite įrenginį, kad galėtumėte tęsti.",
     "unlocking": "atrakinamas įrenginys",
-    "untrusted": "Jos kūrėju dar nepasitikima; pasitikėkite juo programos „Nustatymai” puslapyje, atidarytame įrenginyje {{device}}, tada atidarykite „Swipt”.",
     "upToDate": "{{build}} įrenginyje {{device}} jau yra {{release}}.",
     "updated": "{{build}} atnaujinta įrenginyje {{device}}.",
     "waiting": "laukiama įrenginio {{device}}",

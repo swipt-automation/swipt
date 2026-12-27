@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku ರನ್ ಆಗುತ್ತಿಲ್ಲ</string>
     <string name="privilege_shizuku_not_allowed">Swipt ಆ್ಯಪ್‌ಗೆ Shizuku ಬಳಸಲು ಅನುಮತಿ ಇಲ್ಲ</string>
     <string name="privilege_shizuku_root">Shizuku ರೂಟ್ ಆಗಿ ಚಾಲನೆಯಲ್ಲಿದೆ</string>
-    <string name="privilege_root_denied">Swipt ಆ್ಯಪ್‌ಗೆ ರೂಟ್ ಆ್ಯಕ್ಸೆಸ್ ನಿರಾಕರಿಸಲಾಗಿದೆ</string>
+    <string name="privilege_root_not_granted">Swipt ಆ್ಯಪ್‌ಗೆ ರೂಟ್ ಆ್ಯಕ್ಸೆಸ್ ಇಲ್ಲ</string>
     <string name="privilege_exited">ಸಾಧನ ಸೇವೆ ನಿಂತುಹೋಗಿದೆ</string>
     <string name="privilege_open_shizuku">Shizuku ತೆರೆಯಿರಿ</string>
     <string name="privilege_get_shizuku">Shizuku ಪಡೆಯಿರಿ</string>

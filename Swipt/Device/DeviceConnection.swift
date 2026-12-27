@@ -1,72 +1,110 @@
 import Foundation
 import LibSwipt
-import Network
 import Perception
+import SwipDebugKit
 import os
 
 @Perceptible
 final class DeviceConnection {
     nonisolated private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Swipt", category: "device")
 
-    enum Phase: Equatable {
-        case idle
-        case connecting
-        case preparing
-        case running
-        case failed
+    static var purpose: String { String(localized: "Swipt needs access to developer services to automate this device.") }
 
-        var isConnected: Bool {
-            switch self {
-            case .idle, .failed: false
-            case .connecting, .preparing, .running: true
-            }
-        }
-
-        var isAttached: Bool {
-            switch self {
-            case .idle, .connecting, .failed: false
-            case .preparing, .running: true
-            }
-        }
+    enum Access: Equatable {
+        case checking
+        case blocked(SwipDebugError)
+        case authorized
     }
 
-    private(set) var phase: Phase = .idle
-    private(set) var tunnelFound: Bool?
-    private(set) var tunnelThroughLocalNetwork = false
-    private(set) var directFound = false
-    private(set) var usesCellular = false
-    private(set) var isAvailable = false
+    enum AuthorizationCheck {
+        case restore
+        case foreground
+        case retry
+    }
 
-    let remotePairing = RemotePairingBrowser()
-    let pairingSession: PairingSession
-    @PerceptionIgnored private let device: LibSwiptDevice
-    @PerceptionIgnored private var probeTask: Task<Void, Never>?
-    @PerceptionIgnored private var pathMonitor: NWPathMonitor?
-    @PerceptionIgnored private var probeClients = 0
-    @PerceptionIgnored private var isBrowsing = false
-    @PerceptionIgnored private var ready: (() -> Void)?
+    @PerceptionIgnored private let core: LibSwiptPlatform
+    private var check: AuthorizationCheck?
+    private(set) var access: Access
 
+    var isChecking: Bool { check != nil }
+    var isAuthorized: Bool { access == .authorized }
     private var autoUnlock: AutoUnlockSettings { .shared }
-    private var pairing: PairingStore { .shared }
 
-    init(_ device: LibSwiptDevice, events: DeviceEvents) {
-        self.device = device
-        pairingSession = PairingSession(device: device)
-        remotePairing.onPortChange = { [weak self] port in
-            self?.device.setRemotePairingPort(Int32(port))
-            self?.probe()
+    init(_ core: LibSwiptPlatform) {
+        self.core = core
+        access = UnsandboxedPlatform.isActive ? .authorized : .checking
+    }
+
+    private var shouldAsk: Bool {
+        check == .retry || check == .foreground && !AutomatedSetupView.isRequested && !isAuthorized && access != .blocked(.notAuthorized)
+    }
+
+    func refreshAuthorization(_ mode: AuthorizationCheck = .foreground) {
+        guard !UnsandboxedPlatform.isActive else { return }
+        if mode == .restore, isAuthorized || AutomatedSetupView.isRequested { return }
+        if isChecking {
+            if check == .restore, mode == .foreground { check = .foreground }
+            return
         }
-        events.connect { [weak self] change in
-            DispatchQueue.main.async { self?.handle(change) }
+        if mode == .retry { access = .checking }
+        check = mode
+        updateSettings()
+        Task {
+            defer {
+                check = nil
+                updateSettings()
+            }
+            do {
+                switch try await SwipDebug.availability() {
+                case .notInstalled:
+                    access = .blocked(.notInstalled)
+                case .installed:
+                    access = .blocked(.notRunning)
+                case .unavailable(let reason):
+                    access = .blocked(.notReady(reason))
+                case .running:
+                    if !shouldAsk {
+                        switch try await SwipDebug.authorizationStatus() {
+                        case .authorized:
+                            access = .authorized
+                            return
+                        case .denied:
+                            access = .blocked(.denied)
+                            return
+                        case .notDetermined:
+                            guard shouldAsk else {
+                                if check != .restore { access = .blocked(.notAuthorized) }
+                                return
+                            }
+                        }
+                    }
+                    try await SwipDebug.requestAuthorization(purpose: Self.purpose)
+                    access = .authorized
+                }
+            } catch SwipDebugError.canceled {
+                access = .blocked(.notAuthorized)
+            } catch {
+                access = .blocked(SwipDebugError(error))
+            }
         }
     }
 
-    var unavailableReason: String? {
-        if !UnsandboxedPlatform.isActive, !pairing.isPaired {
-            return String(localized: "Pair this device in Swipt first.")
+    func connectionFailed(_ error: any Error) {
+        guard !isChecking, let error = error as? SwipDebugError else { return }
+        switch error {
+        case .notInstalled, .notRunning, .notAuthorized, .denied, .localNetworkDenied, .notReady:
+            access = .blocked(error)
+            updateSettings()
+        default:
+            break
         }
-        if usesCellular, !directFound {
-            return String(localized: "Swipt only stops working on cellular data, due to Apple’s restrictions on developer services.")
+    }
+
+    private var unavailableReason: String? {
+        switch access {
+        case .checking: return SwipDebugError.notAuthorized.localizedDescription
+        case .blocked(let error): return error.message
+        case .authorized: break
         }
         if autoUnlock.problem != nil {
             return String(localized: "Check Settings › Automatic Unlock.")
@@ -74,218 +112,40 @@ final class DeviceConnection {
         return nil
     }
 
-    func start(ready: @escaping () -> Void) {
-        observeSettings()
-        if UnsandboxedPlatform.isActive {
-            observeAvailability()
-            ready()
-            return
-        }
-        self.ready = ready
-        observePairing()
-        monitorPath()
-    }
+    var isAvailable: Bool { unavailableReason == nil }
 
-    func clearFailure() {
-        if phase == .failed {
-            phase = .idle
-        }
-    }
-
-    func setBrowsing(_ browsing: Bool) {
-        guard !UnsandboxedPlatform.isActive, browsing != isBrowsing else { return }
-        isBrowsing = browsing
-        if browsing {
-            remotePairing.start()
-        } else {
-            remotePairing.stop()
-        }
-    }
-
-    func startProbing() {
-        guard !UnsandboxedPlatform.isActive else { return }
-        remotePairing.start()
-        probeClients += 1
-        if probeClients == 1 {
-            probe()
-        }
-    }
-
-    private func monitorPath() {
-        let monitor = NWPathMonitor()
-        monitor.pathUpdateHandler = { [weak self] path in
-            // availableInterfaces starts with the direct interface, while usesInterfaceType
-            // also matches the fallback interface (Network 26B131,
-            // nw_path_enumerate_interfaces 0x183ea51c8, nw_path_uses_interface_type 0x183ccf324).
-            let cellular = path.status != .unsatisfied && path.availableInterfaces.first?.type == .cellular
-            Task { @MainActor in
-                guard let self else { return }
-                if self.usesCellular != cellular {
-                    self.usesCellular = cellular
-                }
-                if let ready = self.ready {
-                    self.ready = nil
-                    self.observeAvailability()
-                    ready()
-                }
-                self.device.checkRoute()
-                self.probe()
-            }
-        }
-        monitor.start(queue: .main)
-        pathMonitor = monitor
-    }
-
-    private func syncAttachedTunnel() {
-        let address = device.loopbackAddress()
-        let throughLocalNetwork = address?.localNetwork ?? false
-        let direct = address?.direct ?? false
-        if tunnelFound != true {
-            tunnelFound = true
-        }
-        if tunnelThroughLocalNetwork != throughLocalNetwork {
-            tunnelThroughLocalNetwork = throughLocalNetwork
-        }
-        if directFound != direct {
-            directFound = direct
-        }
-    }
-
-    private func probe() {
-        probeTask?.cancel()
-        probeTask = nil
-        if phase.isAttached {
-            syncAttachedTunnel()
-            return
-        }
-        guard probeClients > 0 else { return }
-        probeTask = Task {
-            var reportedFailure: String?
-            while !Task.isCancelled {
-                if phase.isAttached {
-                    syncAttachedTunnel()
-                    return
-                }
-                let port = remotePairing.port ?? 0
-                let probe = UncheckedSendable(value: device.newLoopbackProbe(Int32(port))!)
-                let result = await withTaskCancellationHandler {
-                    do {
-                        let info = try await blocking {
-                            let address = try probe.value.run()
-                            return (localNetwork: address.localNetwork, direct: address.direct)
-                        }
-                        return (found: true, localNetwork: info.localNetwork, direct: info.direct, failure: String?.none)
-                    } catch {
-                        return (found: false, localNetwork: false, direct: false, failure: error.localizedDescription)
-                    }
-                } onCancel: {
-                    probe.value.cancel()
-                }
-                guard !Task.isCancelled else { return }
-                if tunnelFound != result.found {
-                    tunnelFound = result.found
-                }
-                if tunnelThroughLocalNetwork != result.localNetwork {
-                    tunnelThroughLocalNetwork = result.localNetwork
-                }
-                if directFound != result.direct {
-                    directFound = result.direct
-                }
-                if let failure = result.failure, failure != reportedFailure {
-                    Self.logger.notice("Look for the tunnel: \(failure, privacy: .public)")
-                }
-                reportedFailure = result.failure
-                try? await Task.sleep(seconds: 2)
-            }
-        }
-    }
-
-    func stopProbing() {
-        guard !UnsandboxedPlatform.isActive else { return }
-        remotePairing.stop()
-        probeClients = max(0, probeClients - 1)
-        guard probeClients == 0 else { return }
-        probeTask?.cancel()
-        probeTask = nil
-    }
-
-    private func observePairing() {
-        let record = withPerceptionTracking {
-            pairing.record
-        } onChange: { [weak self] in
-            DispatchQueue.main.async {
-                self?.remotePairing.refresh()
-                self?.clearFailure()
-                self?.observePairing()
-            }
-        }
-        configure { try $0.setPairingRecord(record ?? Data()) }
-    }
-
-    private func observeAvailability() {
-        let message = withPerceptionTracking {
-            unavailableReason ?? ""
-        } onChange: { [weak self] in
-            DispatchQueue.main.async { self?.observeAvailability() }
-        }
-        if isAvailable != message.isEmpty {
-            isAvailable = message.isEmpty
-        }
-        configure { $0.setUnavailable(message) }
-    }
-
-    private var settings: LibSwiptDeviceSettings {
-        let settings = LibSwiptDeviceSettings()
-        settings.autoUnlockPasscode = autoUnlock.isEnabled && autoUnlock.problem == nil ? autoUnlock.passcode : ""
-        settings.autoUnlockPasscodeType = autoUnlock.passcodeType.rawValue
-        return settings
-    }
-
-    private func observeSettings() {
-        let settings = withPerceptionTracking {
-            self.settings
+    func observeSettings() {
+        withPerceptionTracking {
+            _ = (autoUnlock.isEnabled, autoUnlock.passcode, autoUnlock.passcodeType)
         } onChange: { [weak self] in
             DispatchQueue.main.async { self?.observeSettings() }
         }
-        let box = UncheckedSendable(value: settings)
-        configure { try $0.update(box.value) }
+        updateSettings()
     }
 
-    private func configure(_ change: @escaping @Sendable (LibSwiptDevice) throws -> Void) {
-        let box = UncheckedSendable(value: device)
-        Platform.queue.async {
-            do {
-                try change(box.value)
-            } catch {
-                Self.logger.error("Configure the device: \(error, privacy: .public)")
-            }
+    private func updateSettings() {
+        let settings = LibSwiptDeviceSettings()
+        settings.unavailableReason = unavailableReason ?? ""
+        settings.checkingAuthorization = isChecking && !isAuthorized
+        settings.autoUnlockPasscode = autoUnlock.isEnabled && autoUnlock.problem == nil ? autoUnlock.passcode : ""
+        settings.autoUnlockPasscodeType = autoUnlock.passcodeType.rawValue
+        do {
+            try core.update(settings)
+        } catch {
+            Self.logger.error("Configure the device: \(error, privacy: .public)")
         }
     }
+}
 
-    private func handle(_ change: DeviceStateChange) {
-        let wasAttached = phase.isAttached
-        switch change.state {
-        case LibSwiptDeviceConnecting:
-            phase = .connecting
-        case LibSwiptDevicePreparing:
-            phase = .preparing
-        case LibSwiptDeviceConnected:
-            phase = .running
-        case LibSwiptDeviceFailed:
-            phase = .failed
-            if change.errorCode == LibSwiptDeviceErrorPairingRejected {
-                pairing.clear()
-            }
-        default:
-            phase = change.errorCode == LibSwiptDeviceErrorNone ? .idle : .failed
+nonisolated extension SwipDebugError {
+    init(_ error: any Error) {
+        self = error as? Self ?? .unavailable(diagnostics: AlertState.message(of: error))
+    }
+
+    var message: String {
+        if case .unavailable(let diagnostics) = self, !diagnostics.isEmpty {
+            return diagnostics
         }
-        guard !UnsandboxedPlatform.isActive else { return }
-        if phase.isAttached {
-            probeTask?.cancel()
-            probeTask = nil
-            syncAttachedTunnel()
-        } else if wasAttached {
-            probe()
-        }
+        return localizedDescription
     }
 }

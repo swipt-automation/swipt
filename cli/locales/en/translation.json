@@ -59,10 +59,6 @@
         "description": "Add a device by its URL; needed when it's remote or requires a token"
       },
       "description": "Manage the devices and read their logs",
-      "jit": {
-        "description": "Enable JIT for a running app",
-        "enabled": "JIT enabled for {{bundleId}}"
-      },
       "list": {
         "all": "also list the devices that are offline",
         "description": "List the devices, adding the ones found on the local network"
@@ -276,7 +272,6 @@
     "nightly": "use nightly build",
     "noSetup": "don't set up Swipt or publish its API",
     "noSetupAPI": "don't publish the API to the local network",
-    "noSetupPair": "don't pair Swipt on iOS",
     "passcodeType": "pin (4 or 6 digits, default), numeric or alphanumeric",
     "sideloadPasscodeType": "pin (default), numeric or alphanumeric on iOS; pin, pattern, password or none on Android",
     "team": "Apple team ID, required on iOS if more than one"
@@ -412,6 +407,7 @@
     "looking": "looking for Swipt on the devices",
     "needsMacOS": "Installing or updating Swipt on iOS needs macOS; install it from a Mac, then set it up here with \"swipt sideload setup\".",
     "needsPrivilege": "Set up Shizuku or root in Swipt on {{device}} to finish starting it.",
+    "needsSwipDebug": "Finish setting up SwipDebug in Swipt on {{device}}.",
     "noAccount": "Xcode has no account; sign in at {{accounts}}, or choose a team with --team ID",
     "noAccountForTeam": "Xcode has no account for team {{team}}; sign in to its Apple Account at {{accounts}}.",
     "noCertificate": "Xcode has no development certificate; add one at {{accounts}} › Manage Certificates, or choose a team with --team ID",
@@ -425,9 +421,6 @@
     "notInstalledHint": "Swipt isn't installed on {{device}}; install it with \"swipt sideload install\".",
     "notOnNetwork": "{{device}} wasn't found on the local network; find its API URLs in Swipt › Developer › Local Network.",
     "opening": "opening Swipt on {{device}}",
-    "openingSettings": "opening Settings on {{device}}",
-    "opensAfterUnlock": "It opens after {{device}} is unlocked.",
-    "pairingFailed": "Pairing failed, so Swipt pairs in Settings instead: {{error}}",
     "preparingDiskImage": "preparing the Developer Disk Image on {{device}}",
     "preparingSigning": "preparing signing for Swipt with team {{team}} through Xcode",
     "removed": "removed {{build}} from {{device}}",
@@ -441,7 +434,6 @@
     "trusting": "trusting {{developer}} in Settings",
     "unlockPrompt": "Unlock the device to continue.",
     "unlocking": "unlocking the device",
-    "untrusted": "Its developer isn't trusted yet; trust it in the Settings page opened on {{device}}, then open Swipt.",
     "upToDate": "{{build}} on {{device}} is already {{release}}.",
     "updated": "{{build}} is updated on {{device}}.",
     "waiting": "waiting for {{device}}",

@@ -2,9 +2,11 @@ package device
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	E "github.com/sagernet/sing/common/exceptions"
+	"github.com/swipt-automation/libcoredevice/proxy"
 )
 
 func (p *Phone) SetLocation(ctx context.Context, latitude, longitude float64) error {
@@ -16,7 +18,9 @@ func (p *Phone) SetLocation(ctx context.Context, latitude, longitude float64) er
 	p.locationAccess.Lock()
 	defer p.locationAccess.Unlock()
 	if err = c.backend.SetLocation(ctx, latitude, longitude); err != nil {
-		p.attached(c)
+		if p.location != nil && !errors.Is(err, proxy.ErrBusy) {
+			p.attached(c)
+		}
 		return err
 	}
 	p.keepLocation(latitude, longitude)

@@ -8,7 +8,7 @@ import (
 
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
+	"github.com/swipt-automation/libcoredevice/hid"
 	"github.com/swipt-automation/swipt/internal/rfb"
 )
 
@@ -222,11 +222,19 @@ func (g *hidGrant) closeSoftware() error {
 }
 
 func (g *hidGrant) send(send func(input hidInput) error) error {
-	err := send(g.software())
+	input := g.software()
+	err := performInput(g.ctx, input, func() error { return send(input) })
 	if err != nil {
 		return E.Append(err, g.closeSoftware(), func(err error) error { return E.Cause(err, "close the device input") })
 	}
 	return nil
+}
+
+func performInput(ctx context.Context, input hidInput, action func() error) error {
+	if remote, ok := input.(*hid.Client); ok {
+		return remote.Perform(ctx, action)
+	}
+	return action()
 }
 
 func (g *hidGrant) hardware() hidInput {
@@ -446,14 +454,19 @@ func (q *hidQueue) dispatch(ctx context.Context, item hidItem) error {
 			return q.touch.continuousScroll(ctx, event)
 		}
 		deltaX, deltaY := q.mergeWheel(ctx, item.session, event)
-		return q.touch.wheel(ctx, event.X, event.Y, deltaX, deltaY)
+		return performInput(ctx, q.client, func() error {
+			return q.touch.wheel(ctx, event.X, event.Y, deltaX, deltaY)
+		})
 	case rfb.ViewerGesture:
 		if event.Kind == rfb.GestureKindScroll {
 			return nil
 		}
-		return q.touch.gesture(ctx, event)
+		if event.Kind == rfb.GestureKindMagnify || event.Kind == rfb.GestureKindRotate || event.Kind == rfb.GestureKindEnd {
+			return q.touch.gesture(ctx, event)
+		}
+		return performInput(ctx, q.client, func() error { return q.touch.gesture(ctx, event) })
 	case rfb.ViewerSystemCommand:
-		return q.touch.systemCommand(ctx, event.Command)
+		return performInput(ctx, q.client, func() error { return q.touch.systemCommand(ctx, event.Command) })
 	}
 	return nil
 }

@@ -59,10 +59,6 @@
         "description": "ڈیوائس کو اس کے URL سے شامل کریں؛ ڈیوائس ریموٹ ہونے یا ٹوکن درکار ہونے پر یہ ضروری ہے"
       },
       "description": "ڈیوائس کا نظم کریں اور ان کے لاگ پڑھیں",
-      "jit": {
-        "description": "چلتی ہوئی ایپ کے لیے JIT فعال کریں",
-        "enabled": "‏{{bundleId}} کے لیے JIT فعال ہو گیا"
-      },
       "list": {
         "all": "آف لائن ڈیوائس بھی فہرست میں دکھائیں",
         "description": "ڈیوائس کی فہرست دکھائیں، اور مقامی نیٹ ورک پر ملنے والی ڈیوائس شامل کریں"
@@ -276,7 +272,6 @@
     "nightly": "‏nightly بلڈ استعمال کریں",
     "noSetup": "‏Swipt کو سیٹ اپ نہ کریں اور اس کا API شائع نہ کریں",
     "noSetupAPI": "‏API کو مقامی نیٹ ورک پر شائع نہ کریں",
-    "noSetupPair": "‏iOS پر Swipt کو پیئر نہ کریں",
     "passcodeType": "‏pin (4 یا 6 ہندسے، ڈیفالٹ)، numeric یا alphanumeric",
     "sideloadPasscodeType": "‏iOS پر pin (ڈیفالٹ)، numeric یا alphanumeric؛ Android پر pin، pattern، password یا none",
     "team": "‏Apple ٹیم ID، iOS پر ایک سے زیادہ ٹیم ہونے پر ضروری"
@@ -412,6 +407,7 @@
     "looking": "ڈیوائس پر Swipt تلاش کیا جا رہا ہے",
     "needsMacOS": "‏iOS پر Swipt کو انسٹال یا اپ ڈیٹ کرنے کے لیے macOS درکار ہے؛ اسے Mac سے انسٹال کریں، پھر \"swipt sideload setup\" سے اسے یہاں سیٹ اپ کریں۔",
     "needsPrivilege": "شروع کرنے کا عمل مکمل کرنے کے لیے {{device}} پر Swipt میں Shizuku یا root سیٹ اپ کریں۔",
+    "needsSwipDebug": "‏{{device}} پر Swipt میں SwipDebug کا سیٹ اپ مکمل کریں۔",
     "noAccount": "‏Xcode میں کوئی اکاؤنٹ نہیں ہے؛ {{accounts}} میں سائن ان کریں، یا ٹیم منتخب کرنے کے لیے --team ID استعمال کریں",
     "noAccountForTeam": "‏Xcode میں ٹیم {{team}} کا اکاؤنٹ نہیں ہے؛ {{accounts}} میں اس کے Apple اکاؤنٹ سے سائن ان کریں۔",
     "noCertificate": "‏Xcode میں کوئی ڈیولپمنٹ سرٹیفکیٹ نہیں ہے؛ {{accounts}} › Manage Certificates میں سرٹیفکیٹ شامل کریں، یا ٹیم منتخب کرنے کے لیے --team ID استعمال کریں",
@@ -425,9 +421,6 @@
     "notInstalledHint": "‏{{device}} پر Swipt انسٹال نہیں ہے؛ اسے \"swipt sideload install\" سے انسٹال کریں۔",
     "notOnNetwork": "مقامی نیٹ ورک پر {{device}} نہیں ملا؛ اس کے API URL کے لیے Swipt › ڈیولپر › مقامی نیٹ ورک دیکھیں۔",
     "opening": "‏{{device}} پر Swipt کھولا جا رہا ہے",
-    "openingSettings": "‏{{device}} پر سیٹنگ کھولی جا رہی ہے",
-    "opensAfterUnlock": "‏{{device}} ان لاک ہونے پر یہ کھل جائے گا۔",
-    "pairingFailed": "پیئرنگ ناکام ہو گئی، اس لیے Swipt اس کے بجائے سیٹنگ میں پیئر کرے گا: {{error}}",
     "preparingDiskImage": "‏{{device}} پر ڈیولپر ڈسک امیج تیار کی جا رہی ہے",
     "preparingSigning": "‏Xcode کے ذریعے ٹیم {{team}} کے ساتھ Swipt کی سائننگ تیار کی جا رہی ہے",
     "removed": "‏{{build}} کو {{device}} سے ہٹا دیا گیا",
@@ -441,7 +434,6 @@
     "trusting": "سیٹنگ میں {{developer}} پر بھروسہ کیا جا رہا ہے",
     "unlockPrompt": "جاری رکھنے کے لیے ڈیوائس ان لاک کریں۔",
     "unlocking": "ڈیوائس ان لاک کی جا رہی ہے",
-    "untrusted": "اس کے ڈیولپر پر ابھی بھروسہ نہیں کیا گیا؛ {{device}} پر کھلے ہوئے سیٹنگ کے صفحے میں اس پر بھروسہ کریں، پھر Swipt کھولیں۔",
     "upToDate": "‏{{device}} پر {{build}} پہلے ہی {{release}} ہے۔",
     "updated": "‏{{device}} پر {{build}} اپ ڈیٹ ہو گیا۔",
     "waiting": "‏{{device}} کا انتظار کیا جا رہا ہے",

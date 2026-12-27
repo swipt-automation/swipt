@@ -63,10 +63,6 @@
         "description": "Dodaj uređaj putem URL-a; potrebno kada je uređaj udaljen ili zahtijeva token"
       },
       "description": "Upravljaj uređajima i čitaj njihove zapise",
-      "jit": {
-        "description": "Uključi JIT za pokrenutu aplikaciju",
-        "enabled": "JIT uključen za {{bundleId}}"
-      },
       "list": {
         "all": "prikaži i uređaje izvan mreže",
         "description": "Prikaži popis uređaja i dodaj one pronađene na lokalnoj mreži"
@@ -280,7 +276,6 @@
     "nightly": "upotrijebi nightly verziju",
     "noSetup": "bez postavljanja Swipta i objave njegova API-ja",
     "noSetupAPI": "bez objave API-ja na lokalnoj mreži",
-    "noSetupPair": "bez uparivanja Swipta na iOS-u",
     "passcodeType": "pin (4 ili 6 znamenki, standardno), numeric ili alphanumeric",
     "sideloadPasscodeType": "pin (standardno), numeric ili alphanumeric na iOS-u; pin, pattern, password ili none na Androidu",
     "team": "ID Appleova tima, obavezan na iOS-u ako ih ima više"
@@ -416,6 +411,7 @@
     "looking": "traženje Swipta na uređajima",
     "needsMacOS": "Za instalaciju ili ažuriranje Swipta na iOS-u potreban je macOS; instalirajte ga s Mac računala, a zatim ga ovdje postavite naredbom \"swipt sideload setup\".",
     "needsPrivilege": "Postavite Shizuku ili root u aplikaciji Swipt na uređaju {{device}} kako biste dovršili pokretanje.",
+    "needsSwipDebug": "Dovršite postavljanje aplikacije SwipDebug u aplikaciji Swipt na uređaju {{device}}.",
     "noAccount": "Xcode nema račun; prijavite se u {{accounts}} ili odaberite tim pomoću --team ID",
     "noAccountForTeam": "Xcode nema račun za tim {{team}}; prijavite se njegovim Apple računom u {{accounts}}.",
     "noCertificate": "Xcode nema razvojni certifikat; dodajte ga u {{accounts}} › Manage Certificates ili odaberite tim pomoću --team ID",
@@ -429,9 +425,6 @@
     "notInstalledHint": "Swipt nije instaliran na uređaj {{device}}; instalirajte ga naredbom \"swipt sideload install\".",
     "notOnNetwork": "Uređaj {{device}} nije pronađen na lokalnoj mreži; URL-ove njegova API-ja potražite u Swipt › Programer › Lokalna mreža.",
     "opening": "otvaranje Swipta na uređaju {{device}}",
-    "openingSettings": "otvaranje Postavki na uređaju {{device}}",
-    "opensAfterUnlock": "Otvorit će se nakon što se uređaj {{device}} otključa.",
-    "pairingFailed": "Uparivanje nije uspjelo, pa će se Swipt umjesto toga upariti u Postavkama: {{error}}",
     "preparingDiskImage": "priprema slike diska za programere na uređaju {{device}}",
     "preparingSigning": "priprema potpisivanja Swipta s timom {{team}} putem aplikacije Xcode",
     "removed": "uklonjeno s uređaja {{device}}: {{build}}",
@@ -445,7 +438,6 @@
     "trusting": "označavanje programera {{developer}} kao pouzdanog u Postavkama",
     "unlockPrompt": "Otključajte uređaj za nastavak.",
     "unlocking": "otključavanje uređaja",
-    "untrusted": "Njegovu se programeru još ne vjeruje; vjerujte mu na stranici Postavki otvorenoj na uređaju {{device}}, a zatim otvorite Swipt.",
     "upToDate": "{{build}} na uređaju {{device}} već je izdanje {{release}}.",
     "updated": "{{build}} ažuriran je na uređaju {{device}}.",
     "waiting": "čekanje uređaja {{device}}",

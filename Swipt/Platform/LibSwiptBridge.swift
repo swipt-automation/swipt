@@ -1,5 +1,7 @@
 import Foundation
 import LibSwipt
+import SwipDebugKit
+import System
 
 nonisolated struct SwipletService: Equatable, Sendable {
     enum Status: String, Sendable {
@@ -56,6 +58,28 @@ nonisolated final class PlatformEvents: NSObject, LibSwiptPlatformHandlerProtoco
         deliver.withLock { $0 }?(.dialog(id: dialogID, request: nil))
     }
 
+    func connectDevice(_ fd: UnsafeMutablePointer<Int32>?) throws {
+        let result = LockedState<Result<Int32, any Error>?>(initialState: nil)
+        let ready = DispatchSemaphore(value: 0)
+        Task {
+            defer { ready.signal() }
+            do {
+                let descriptor = try await SwipDebug.openDevice()
+                result.withLock { $0 = .success(descriptor.rawValue) }
+            } catch {
+                let error = SwipDebugError(error)
+                await Platform.shared.device.connectionFailed(error)
+                result.withLock { $0 = .failure(MessageError(error.message)) }
+            }
+        }
+        ready.wait()
+        fd?.pointee = try result.withLock { $0! }.get()
+    }
+
+    func backlightState() -> Int32 {
+        LocalBacklight.state
+    }
+
     func onServiceChanged(_ swiplet: String?, enabled: Bool, status: String?, message: String?, since: Int64) {
         deliver.withLock { $0 }?(.service(swiplet: swiplet ?? "", SwipletService(enabled: enabled, status: status ?? "", error: message ?? "", since: since)))
     }
@@ -86,28 +110,6 @@ nonisolated final class PlatformEvents: NSObject, LibSwiptPlatformHandlerProtoco
 
     func appActive() -> Bool {
         isActive()
-    }
-}
-
-nonisolated struct DeviceStateChange: Sendable {
-    var state: Int32
-    var errorCode: Int32
-    var message: String
-}
-
-nonisolated final class DeviceEvents: NSObject, LibSwiptDeviceHandlerProtocol, @unchecked Sendable {
-    private let deliver = LockedState<(@Sendable (DeviceStateChange) -> Void)?>(initialState: nil)
-
-    func connect(_ deliver: @escaping @Sendable (DeviceStateChange) -> Void) {
-        self.deliver.withLock { $0 = deliver }
-    }
-
-    func onStateChanged(_ state: Int32, errorCode: Int32, message: String?) {
-        deliver.withLock { $0 }?(DeviceStateChange(state: state, errorCode: errorCode, message: message ?? ""))
-    }
-
-    func backlightState() -> Int32 {
-        LocalBacklight.state
     }
 }
 
@@ -205,26 +207,5 @@ nonisolated final class ActionEvents: NSObject, LibSwiptActionObserverProtocol, 
 
     func onValue(_ value: String?) {
         deliverValue(value ?? "")
-    }
-}
-
-nonisolated enum PairingEvent: Sendable {
-    case paired(Data)
-    case failed(String)
-}
-
-nonisolated final class PairingEvents: NSObject, LibSwiptPairingHandlerProtocol, @unchecked Sendable {
-    private let deliver: @Sendable (PairingEvent) -> Void
-
-    init(_ deliver: @escaping @Sendable (PairingEvent) -> Void) {
-        self.deliver = deliver
-    }
-
-    func onPaired(_ record: Data?) {
-        deliver(.paired(record ?? Data()))
-    }
-
-    func onPairingFailed(_ message: String?) {
-        deliver(.failed(message ?? ""))
     }
 }

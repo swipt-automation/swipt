@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
+	"github.com/swipt-automation/libcoredevice/accessibility"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/version"
 )
@@ -53,7 +53,6 @@ var deviceOperations = map[string]operationFunc{
 	"device.pasteboardTypes":       deviceClipboardTypes,
 	"device.setPasteboardItems":    deviceSetClipboardItems,
 	"device.setSimulatedLocation":  deviceSetLocation,
-	"device.enableJIT":             deviceEnableJIT,
 	"input.tap":                    screenAction(deviceTap),
 	"input.swipe":                  screenAction(deviceGesture),
 	"input.drag":                   screenAction(deviceGesture),

@@ -11,7 +11,7 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
+	"github.com/swipt-automation/libcoredevice/accessibility"
 	"github.com/swipt-automation/swipt/internal/fault"
 )
 

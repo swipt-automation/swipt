@@ -5,7 +5,7 @@ import (
 	"time"
 
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
+	"github.com/swipt-automation/libcoredevice/instruments"
 	"github.com/swipt-automation/swipt/internal/fault"
 )
 

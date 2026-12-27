@@ -23,13 +23,11 @@ func (p *passcodeFlags) hasType() bool {
 }
 
 type setupFlags struct {
-	noSetup     bool
-	noSetupPair bool
-	noSetupAPI  bool
+	noSetup    bool
+	noSetupAPI bool
 }
 
 func (s *setupFlags) bindSteps(fs *pflag.FlagSet) {
-	fs.BoolVar(&s.noSetupPair, "no-setup-pair", false, t("flags.noSetupPair"))
 	fs.BoolVar(&s.noSetupAPI, "no-setup-api", false, t("flags.noSetupAPI"))
 }
 

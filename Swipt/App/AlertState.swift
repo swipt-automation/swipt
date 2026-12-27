@@ -35,7 +35,7 @@ struct AlertState {
         }
     }
 
-    private static func message(of error: any Error) -> String {
+    nonisolated static func message(of error: any Error) -> String {
         let bridged = error as NSError
         if error is LocalizedError || bridged.domain == "go" {
             return error.localizedDescription

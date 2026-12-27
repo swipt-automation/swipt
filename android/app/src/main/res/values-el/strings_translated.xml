@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Το Shizuku δεν εκτελείται</string>
     <string name="privilege_shizuku_not_allowed">Δεν επιτρέπεται στο Swipt να χρησιμοποιεί το Shizuku</string>
     <string name="privilege_shizuku_root">Το Shizuku εκτελείται ως root</string>
-    <string name="privilege_root_denied">Δεν επιτράπηκε στο Swipt η πρόσβαση root</string>
+    <string name="privilege_root_not_granted">Το Swipt δεν έχει πρόσβαση root</string>
     <string name="privilege_exited">Η υπηρεσία συσκευής σταμάτησε</string>
     <string name="privilege_open_shizuku">Άνοιγμα του Shizuku</string>
     <string name="privilege_get_shizuku">Λήψη του Shizuku</string>

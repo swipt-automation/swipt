@@ -55,10 +55,6 @@
         "description": "URLでデバイスを追加（デバイスがリモートにある場合やトークンが必要な場合に必須）"
       },
       "description": "デバイスを管理し、ログを読み取る",
-      "jit": {
-        "description": "実行中のアプリのJITを有効化",
-        "enabled": "{{bundleId}}のJITを有効化しました"
-      },
       "list": {
         "all": "オフラインのデバイスも一覧表示",
         "description": "デバイスの一覧を表示し、ローカルネットワークで見つかったデバイスを追加"
@@ -272,7 +268,6 @@
     "nightly": "nightlyビルドを使用",
     "noSetup": "Swiptの設定およびAPIの公開を行わない",
     "noSetupAPI": "ローカルネットワークにAPIを公開しない",
-    "noSetupPair": "iOSでSwiptをペアリングしない",
     "passcodeType": "pin（4桁または6桁の数字、デフォルト）、numeric、またはalphanumeric",
     "sideloadPasscodeType": "iOSではpin（デフォルト）、numeric、またはalphanumeric。Androidではpin、pattern、password、またはnone",
     "team": "AppleのチームID（iOSで複数ある場合は必須）"
@@ -408,6 +403,7 @@
     "looking": "デバイス上のSwiptを検索中",
     "needsMacOS": "iOSでのSwiptのインストールやアップデートにはmacOSが必要です。Macでインストールしたあと、ここで\"swipt sideload setup\"で設定してください。",
     "needsPrivilege": "{{device}}上のSwiptでShizukuまたはrootを設定して起動を完了してください。",
+    "needsSwipDebug": "{{device}}上のSwiptでSwipDebugの設定を完了してください。",
     "noAccount": "Xcodeにアカウントがありません。{{accounts}}でサインインするか、--team IDでチームを選択してください",
     "noAccountForTeam": "Xcodeにチーム{{team}}のアカウントがありません。{{accounts}}で、そのチームのApple Accountでサインインしてください。",
     "noCertificate": "Xcodeに開発証明書がありません。{{accounts}} › Manage Certificatesで追加するか、--team IDでチームを選択してください",
@@ -421,9 +417,6 @@
     "notInstalledHint": "{{device}}にSwiptはインストールされていません。\"swipt sideload install\"でインストールしてください。",
     "notOnNetwork": "ローカルネットワークで{{device}}が見つかりませんでした。API URLはSwipt＞“デベロッパ”＞“ローカルネットワーク”で確認してください。",
     "opening": "{{device}}でSwiptを開いています",
-    "openingSettings": "{{device}}で“設定”を開いています",
-    "opensAfterUnlock": "{{device}}のロックが解除されると開きます。",
-    "pairingFailed": "ペアリングに失敗したため、Swiptは代わりに“設定”でペアリングします: {{error}}",
     "preparingDiskImage": "{{device}}のデベロッパディスクイメージを準備中",
     "preparingSigning": "Xcodeを介してチーム{{team}}でSwiptの署名を準備中",
     "removed": "{{device}}から{{build}}を削除しました",
@@ -437,7 +430,6 @@
     "trusting": "“設定”で{{developer}}を信頼中",
     "unlockPrompt": "続けるにはデバイスのロックを解除してください。",
     "unlocking": "デバイスのロックを解除中",
-    "untrusted": "デベロッパがまだ信頼されていません。{{device}}で開いた“設定”のページで信頼してから、Swiptを開いてください。",
     "upToDate": "{{device}}の{{build}}はすでに{{release}}です。",
     "updated": "{{device}}の{{build}}をアップデートしました。",
     "waiting": "{{device}}を待機中",

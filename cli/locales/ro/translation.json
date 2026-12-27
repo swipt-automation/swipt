@@ -63,10 +63,6 @@
         "description": "Adaugă un dispozitiv prin URL; este necesar dacă acesta este la distanță sau solicită un token"
       },
       "description": "Gestionează dispozitivele și citește jurnalele acestora",
-      "jit": {
-        "description": "Activează JIT pentru o aplicație care rulează",
-        "enabled": "JIT activat pentru {{bundleId}}"
-      },
       "list": {
         "all": "listează și dispozitivele offline",
         "description": "Listează dispozitivele și adaugă-le pe cele găsite în rețeaua locală"
@@ -280,7 +276,6 @@
     "nightly": "utilizează versiunea nightly",
     "noSetup": "nu configura Swipt și nu publica API-ul",
     "noSetupAPI": "nu publica API-ul în rețeaua locală",
-    "noSetupPair": "nu asocia Swipt pe iOS",
     "passcodeType": "pin (4 sau 6 cifre, implicit), numeric sau alphanumeric",
     "sideloadPasscodeType": "pin (implicit), numeric sau alphanumeric pe iOS; pin, pattern, password sau none pe Android",
     "team": "ID-ul echipei Apple, obligatoriu pe iOS dacă există mai multe"
@@ -416,6 +411,7 @@
     "looking": "se caută Swipt pe dispozitive",
     "needsMacOS": "Instalarea sau actualizarea aplicației Swipt pe iOS necesită macOS; instalați-o de pe un Mac, apoi configurați-o aici cu \"swipt sideload setup\".",
     "needsPrivilege": "Configurați Shizuku sau accesul root în Swipt pe {{device}} pentru a finaliza pornirea.",
+    "needsSwipDebug": "Finalizați configurarea aplicației SwipDebug în Swipt pe {{device}}.",
     "noAccount": "Xcode nu are niciun cont; autentificați-vă în {{accounts}} sau alegeți o echipă cu --team ID",
     "noAccountForTeam": "Xcode nu are niciun cont pentru echipa {{team}}; autentificați-vă în contul Apple al echipei, în {{accounts}}.",
     "noCertificate": "Xcode nu are niciun certificat de dezvoltare; adăugați unul în {{accounts}} › Manage Certificates sau alegeți o echipă cu --team ID",
@@ -429,9 +425,6 @@
     "notInstalledHint": "Aplicația Swipt nu este instalată pe {{device}}; instalați-o cu \"swipt sideload install\".",
     "notOnNetwork": "{{device}} nu a fost găsit în rețeaua locală; găsiți URL-urile API în Swipt › Dezvoltator › Rețea locală.",
     "opening": "se deschide Swipt pe {{device}}",
-    "openingSettings": "se deschide aplicația Configurări pe {{device}}",
-    "opensAfterUnlock": "Se deschide după ce {{device}} este deblocat.",
-    "pairingFailed": "Asocierea nu a reușit, așa că aplicația Swipt va efectua asocierea în Configurări: {{error}}",
     "preparingDiskImage": "se pregătește imaginea de disc pentru dezvoltatori pe {{device}}",
     "preparingSigning": "se pregătește semnarea pentru Swipt cu echipa {{team}} prin Xcode",
     "removed": "s-a eliminat {{build}} de pe {{device}}",
@@ -445,7 +438,6 @@
     "trusting": "se acordă încredere pentru {{developer}} în Configurări",
     "unlockPrompt": "Deblocați dispozitivul pentru a continua.",
     "unlocking": "se deblochează dispozitivul",
-    "untrusted": "Încă nu s-a acordat încredere dezvoltatorului; acordați-i încredere în pagina din Configurări deschisă pe {{device}}, apoi deschideți Swipt.",
     "upToDate": "{{build}} de pe {{device}} este deja {{release}}.",
     "updated": "{{build}} a fost actualizat pe {{device}}.",
     "waiting": "se așteaptă {{device}}",

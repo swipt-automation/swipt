@@ -48,7 +48,7 @@ interface ActionDefinition {
 }
 
 interface ExtensionDefinition {
-  run?(context: swiplet.RunContext): Promise<void>;
+  run?(context: swiplet.ServiceContext): Promise<void>;
   actions?: Record<string, object>;
 }
 
@@ -63,7 +63,7 @@ interface Action {
 }
 
 interface Extension {
-  run?(context: swiplet.RunContext): Promise<void>;
+  run?(context: swiplet.ServiceContext): Promise<void>;
   actions: Record<string, Action>;
 }
 
@@ -339,7 +339,13 @@ export const hooks = {
       return;
     }
     settle(async () => {
-      await run({ signal: controller.signal });
+      await run({
+        signal: controller.signal,
+        disable() {
+          native.disableService();
+          controller.abort();
+        },
+      });
       return "";
     });
   },

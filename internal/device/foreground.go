@@ -12,10 +12,10 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
-	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
-	"github.com/swipt-automation/swipt/internal/coredevice/ostrace"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/apps"
+	"github.com/swipt-automation/libcoredevice/instruments"
+	"github.com/swipt-automation/libcoredevice/ostrace"
 )
 
 // Enabling the notifications first sent the state of every app. They report a
@@ -93,7 +93,6 @@ type foreground struct {
 	stop      context.CancelFunc
 	stopped   chan struct{}
 	bundles   map[string]string
-	listed    map[string]bool
 	unlisted  map[string]bool
 }
 
@@ -222,10 +221,10 @@ func (f *foreground) waitFor(ctx context.Context, bundleID string, deadline time
 	}
 }
 
-func (f *foreground) relist(ctx context.Context, bundleIDs ...string) error {
+func (f *foreground) relist(ctx context.Context, idsOrPaths ...string) error {
 	f.access.Lock()
-	loaded := f.listed != nil
-	unknown := common.Filter(bundleIDs, func(it string) bool { return !f.listed[it] && !f.unlisted[it] })
+	loaded := f.bundles != nil
+	unknown := common.Filter(idsOrPaths, func(it string) bool { return f.bundles[it] == "" && !f.unlisted[it] })
 	f.access.Unlock()
 	if loaded && len(unknown) == 0 {
 		return nil
@@ -234,20 +233,13 @@ func (f *foreground) relist(ctx context.Context, bundleIDs ...string) error {
 	if err != nil {
 		return err
 	}
-	bundles := make(map[string]string)
-	listed := make(map[string]bool)
-	for _, app := range installed {
-		if app.Path != "" {
-			bundles[app.Path] = app.BundleID
-		}
-		listed[app.BundleID] = true
-	}
+	bundles := indexApps(installed)
 	f.access.Lock()
 	defer f.access.Unlock()
-	f.bundles, f.listed = bundles, listed
-	for _, bundleID := range unknown {
-		if !listed[bundleID] {
-			f.unlisted[bundleID] = true
+	f.bundles = bundles
+	for _, key := range unknown {
+		if bundles[key] == "" {
+			f.unlisted[key] = true
 		}
 	}
 	return nil
@@ -303,27 +295,21 @@ func (f *remoteForeground) readShown(ctx context.Context) (frontApplication, map
 	if err != nil {
 		return frontApplication{}, nil, err
 	}
-	var foreground []string
-	for _, process := range processes {
-		if process.Foreground && process.BundleID != "" {
-			foreground = append(foreground, process.BundleID)
-		}
-	}
-	if err = f.relist(ctx, foreground...); err != nil {
-		return frontApplication{}, nil, E.Cause(err, "list the apps")
-	}
-	f.access.Lock()
-	current, listed := f.current, f.listed
 	var springboard uint64
 	shown := make(map[uint64]string)
 	for _, process := range processes {
 		switch {
 		case process.BundleID == springboardBundleID:
 			springboard = process.PID
-		case process.Foreground && listed[process.BundleID]:
+		case process.Foreground:
 			shown[process.PID] = process.BundleID
 		}
 	}
+	if err = f.identifyApps(ctx, shown); err != nil {
+		return frontApplication{}, nil, err
+	}
+	f.access.Lock()
+	current := f.current
 	candidates := shown
 	if asked.After(f.shownAt) {
 		if springboard != 0 {
@@ -353,6 +339,45 @@ func (f *remoteForeground) readShown(ctx context.Context) (frontApplication, map
 	}
 	f.conn.connection.trace(asked, "frontmost", front.bundleID+" pid "+strconv.FormatUint(front.pid, 10)+" of "+strings.Join(slices.Sorted(maps.Values(shown)), ", "), time.Since(asked))
 	return front, shown, nil
+}
+
+// For App.app/VisibilityFixture, Instruments reported foregroundRunning but
+// omitted bundleIdentifier. The app state notification gave the bundle path
+// and the app service gave the executable URL (iOS 27.4 24D5036l).
+func (f *remoteForeground) identifyApps(ctx context.Context, shown map[uint64]string) error {
+	f.access.Lock()
+	var missing bool
+	for pid, bundleID := range shown {
+		if bundleID == "" {
+			shown[pid] = f.paths[pid]
+			missing = missing || shown[pid] == ""
+		}
+	}
+	f.access.Unlock()
+	if missing {
+		processes, err := f.conn.backend.ListProcesses(ctx)
+		if err != nil {
+			return E.Cause(err, "list the processes")
+		}
+		for _, process := range processes {
+			if key, visible := shown[process.PID]; visible && key == "" {
+				shown[process.PID] = appDirectory(process.Executable)
+			}
+		}
+	}
+	if err := f.relist(ctx, slices.Collect(maps.Values(shown))...); err != nil {
+		return E.Cause(err, "list the apps")
+	}
+	f.access.Lock()
+	defer f.access.Unlock()
+	for pid, key := range shown {
+		if bundleID := f.bundles[key]; bundleID != "" {
+			shown[pid] = bundleID
+		} else {
+			delete(shown, pid)
+		}
+	}
+	return nil
 }
 
 func (f *remoteForeground) isForeground(ctx context.Context, pid uint64) (bool, error) {
@@ -435,7 +460,7 @@ func (f *remoteForeground) track(ctx context.Context) {
 	for {
 		select {
 		case state := <-pushes:
-			launched, frontExited := f.record(state)
+			launchPath, frontExited := f.record(state)
 			// When the app in front was uninstalled under the wireless data
 			// alert, Instruments sent Terminated without a final change of
 			// role from runningboardd (iOS 27.3 24C65).
@@ -446,9 +471,15 @@ func (f *remoteForeground) track(ctx context.Context) {
 				continue
 			}
 			f.conn.events.publish(Event{Kind: EventAppState, PID: state.PID, Name: state.State})
-			f.conn.connection.trace(state.At, "appState", "pid "+strconv.FormatUint(state.PID, 10)+" "+state.State+" "+f.bundleOf(state.PID), time.Since(state.At))
-			if launched != "" {
-				f.launched(launched, state.PID)
+			if launchPath != "" {
+				if err := f.relist(ctx, launchPath); err != nil && ctx.Err() == nil {
+					f.conn.logger.Debug(E.Cause(err, "list the apps"))
+				}
+			}
+			bundleID := f.bundleOf(state.PID)
+			f.conn.connection.trace(state.At, "appState", "pid "+strconv.FormatUint(state.PID, 10)+" "+state.State+" "+bundleID, time.Since(state.At))
+			if launchPath != "" && bundleID != "" {
+				f.launched(bundleID, state.PID)
 			}
 			f.poke()
 			f.refresh(ctx)
@@ -674,7 +705,7 @@ func (f *remoteForeground) settleRoles(ctx context.Context, at time.Time, via st
 	front := frontApplication{bundleID: springboardBundleID, at: at, via: via}
 	var latest uint64
 	for it, app := range f.focal {
-		if !f.listed[app.bundleID] {
+		if f.bundles[app.bundleID] == "" {
 			continue
 		}
 		if front.pid == 0 || app.since > latest || app.since == latest && it == f.current.pid {
@@ -697,7 +728,7 @@ func (f *remoteForeground) settleRoles(ctx context.Context, at time.Time, via st
 	f.saw(front)
 }
 
-func (f *remoteForeground) record(state instruments.AppState) (launched string, frontExited bool) {
+func (f *remoteForeground) record(state instruments.AppState) (launchPath string, frontExited bool) {
 	f.access.Lock()
 	defer f.access.Unlock()
 	_, known := f.paths[state.PID]
@@ -708,12 +739,12 @@ func (f *remoteForeground) record(state instruments.AppState) (launched string, 
 		return "", state.PID == f.current.pid
 	}
 	if state.Path != "" {
-		f.paths[state.PID] = state.Path
+		f.paths[state.PID] = bundlePath(state.Path)
 	}
 	if state.State != "Running" || known {
 		return "", false
 	}
-	return f.bundles[state.Path], false
+	return f.paths[state.PID], false
 }
 
 type AppEvent struct {

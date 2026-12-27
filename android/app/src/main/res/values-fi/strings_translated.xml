@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku ei ole käynnissä</string>
     <string name="privilege_shizuku_not_allowed">Swipt ei saa käyttää Shizukua</string>
     <string name="privilege_shizuku_root">Shizuku on käynnissä pääkäyttäjänä (root)</string>
-    <string name="privilege_root_denied">Swiptiltä evättiin root-oikeudet</string>
+    <string name="privilege_root_not_granted">Swiptillä ei ole root-oikeuksia</string>
     <string name="privilege_exited">Laitepalvelu pysähtyi</string>
     <string name="privilege_open_shizuku">Avaa Shizuku</string>
     <string name="privilege_get_shizuku">Hanki Shizuku</string>

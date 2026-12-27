@@ -55,10 +55,6 @@
         "description": "URL로 기기 추가(원격 기기이거나 토큰이 필요한 경우 필수)"
       },
       "description": "기기 관리 및 로그 읽기",
-      "jit": {
-        "description": "실행 중인 앱의 JIT 활성화",
-        "enabled": "{{bundleId}}의 JIT 활성화됨"
-      },
       "list": {
         "all": "오프라인 기기도 나열",
         "description": "기기를 나열하고 로컬 네트워크에서 발견된 기기 추가"
@@ -272,7 +268,6 @@
     "nightly": "nightly 빌드 사용",
     "noSetup": "Swipt 설정 및 API 게시 안 함",
     "noSetupAPI": "로컬 네트워크에 API 게시 안 함",
-    "noSetupPair": "iOS에서 Swipt 페어링 안 함",
     "passcodeType": "pin(4자리 또는 6자리 숫자, 기본값), numeric 또는 alphanumeric",
     "sideloadPasscodeType": "iOS에서는 pin(기본값), numeric 또는 alphanumeric, Android에서는 pin, pattern, password 또는 none",
     "team": "Apple 팀 ID(iOS에서 팀이 여러 개인 경우 필수)"
@@ -408,6 +403,7 @@
     "looking": "기기에서 Swipt를 찾는 중",
     "needsMacOS": "iOS에서 Swipt를 설치하거나 업데이트하려면 macOS가 필요합니다. Mac에서 설치한 다음 여기에서 \"swipt sideload setup\"으로 설정하십시오.",
     "needsPrivilege": "시작을 완료하려면 {{device}}의 Swipt에서 Shizuku 또는 root를 설정하십시오.",
+    "needsSwipDebug": "{{device}}의 Swipt에서 SwipDebug 설정을 완료하십시오.",
     "noAccount": "Xcode에 계정이 없습니다. {{accounts}}에서 로그인하거나 --team ID로 팀을 선택하십시오.",
     "noAccountForTeam": "Xcode에 팀 {{team}}의 계정이 없습니다. {{accounts}}에서 해당 Apple 계정으로 로그인하십시오.",
     "noCertificate": "Xcode에 개발 인증서가 없습니다. {{accounts}} › Manage Certificates에서 추가하거나 --team ID로 팀을 선택하십시오.",
@@ -421,9 +417,6 @@
     "notInstalledHint": "{{device}}에 Swipt가 설치되어 있지 않습니다. \"swipt sideload install\"로 설치하십시오.",
     "notOnNetwork": "로컬 네트워크에서 {{device}}을(를) 찾을 수 없습니다. Swipt > ‘개발자’ > ‘로컬 네트워크’에서 API URL을 확인하십시오.",
     "opening": "{{device}}에서 Swipt를 여는 중",
-    "openingSettings": "{{device}}에서 ‘설정’을 여는 중",
-    "opensAfterUnlock": "{{device}}의 잠금을 해제하면 열립니다.",
-    "pairingFailed": "페어링에 실패하여 Swipt가 대신 ‘설정’에서 페어링합니다. {{error}}",
     "preparingDiskImage": "{{device}}에서 개발자 디스크 이미지 준비 중",
     "preparingSigning": "Xcode를 통해 팀 {{team}}의 Swipt 서명 준비 중",
     "removed": "{{device}}에서 {{build}} 제거됨",
@@ -437,7 +430,6 @@
     "trusting": "‘설정’에서 {{developer}} 신뢰 중",
     "unlockPrompt": "계속하려면 기기의 잠금을 해제하십시오.",
     "unlocking": "기기 잠금 해제 중",
-    "untrusted": "아직 개발자를 신뢰하지 않았습니다. {{device}}에 열린 ‘설정’ 페이지에서 개발자를 신뢰한 다음 Swipt를 여십시오.",
     "upToDate": "{{device}}의 {{build}}은(는) 이미 {{release}}입니다.",
     "updated": "{{device}}에서 {{build}}이(가) 업데이트되었습니다.",
     "waiting": "{{device}} 대기 중",

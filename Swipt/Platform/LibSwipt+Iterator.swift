@@ -11,18 +11,6 @@ extension LibSwiptStringIteratorProtocol {
     }
 }
 
-extension LibSwiptTXTRecordEntryIteratorProtocol {
-    nonisolated func toArray() -> [LibSwiptTXTRecordEntry] {
-        var array: [LibSwiptTXTRecordEntry] = []
-        while hasNext() {
-            if let value = next() {
-                array.append(value)
-            }
-        }
-        return array
-    }
-}
-
 extension LibSwiptLocalizedNameIteratorProtocol {
     nonisolated func toDictionary() -> [String: String] {
         var dictionary: [String: String] = [:]

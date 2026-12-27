@@ -16,7 +16,7 @@ import (
 	"unsafe"
 
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
+	"github.com/swipt-automation/libcoredevice/diagnostics"
 	"github.com/swipt-automation/swipt/internal/fault"
 
 	"howett.net/plist"

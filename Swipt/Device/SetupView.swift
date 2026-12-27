@@ -1,68 +1,87 @@
 import Perception
+import SwipDebugKit
 import SwiftUI
 import UIKit
 
-enum SetupStep {
-    case loopback
-    case autoUnlock
-}
-
 struct SetupView: View {
     static var isNeeded: Bool {
-        !AutoUnlockSettings.shared.isDecided
-            || !UnsandboxedPlatform.isActive && (!PairingStore.shared.isPaired || Platform.shared.device.tunnelFound == false)
+        !Platform.shared.device.isAuthorized || !AutoUnlockSettings.shared.isDecided
     }
 
-    @State private var path: [SetupStep] = []
-
-    private let pairing = PairingStore.shared
     private let device = Platform.shared.device
 
-    var body: some View {
-        if UnsandboxedPlatform.isActive {
-            NavigationStack {
-                AutoUnlockSetupView {}
-            }
-        } else {
-            pairingSetup
-        }
-    }
+    @Environment(\.openURL) private var openURL
 
-    private var pairingSetup: some View {
+    var body: some View {
         WithPerceptionTracking {
-            NavigationStack(path: $path) {
-                PairingSetupView { path.append(device.tunnelFound == true ? .autoUnlock : .loopback) }
-                    .navigationDestination(for: SetupStep.self) { step in
-                        Group {
-                            switch step {
-                            case .loopback:
-                                LoopbackSetupView {
-                                    if path.last == .loopback {
-                                        path.append(.autoUnlock)
-                                    }
-                                }
-                            case .autoUnlock:
-                                AutoUnlockSetupView {
-                                    if path.last == .autoUnlock, device.tunnelFound == false {
-                                        path.append(.loopback)
-                                    }
+            NavigationStack {
+                if device.isAuthorized {
+                    AutoUnlockSetupView {}
+                } else {
+                    authorization
+                        .onChangeCompat(of: device.access, initial: true) { access in
+                            if case .blocked(let error) = access {
+                                switch error {
+                                case .notInstalled, .notRunning, .notAuthorized: break
+                                default: report(error)
                                 }
                             }
                         }
-                        .navigationBarBackButtonHidden(true)
-                    }
-            }
-            .onAppear {
-                if pairing.isPaired {
-                    path = device.tunnelFound == false ? [.loopback] : [.autoUnlock]
-                }
-            }
-            .onChangeCompat(of: pairing.isPaired) { paired in
-                if !paired {
-                    path = []
                 }
             }
         }
+    }
+
+    private var authorization: some View {
+        SetupPage("link", Text("Connect to SwipDebug"), description: Text(verbatim: DeviceConnection.purpose)) {
+            if device.isChecking || device.access == .checking {
+                ProgressView()
+            }
+        } actions: {
+            if case .blocked(let error) = device.access {
+                Group {
+                    switch error {
+                    case .notInstalled:
+                        SetupPrimaryButton(title: Text("Get SwipDebug")) {
+                            openURL(URL(string: "https://github.com/swipt-automation/SwipDebug#installation")!)
+                        }
+                    case .notRunning:
+                        SetupPrimaryButton(title: Text("Open SwipDebug"), action: openSwipDebug)
+                    default:
+                        SetupPrimaryButton(title: Text("Continue")) {
+                            device.refreshAuthorization(.retry)
+                        }
+                    }
+                }
+                .disabled(device.isChecking)
+                .accessibilityIdentifier("swipdebug-setup")
+            }
+        }
+    }
+
+    private func openSwipDebug() {
+        Task {
+            do {
+                try await SwipDebug.open()
+            } catch {
+                device.connectionFailed(error)
+                ErrorAlert.shared.report(String(localized: "Couldn’t Open “\("SwipDebug")”"), error: error)
+            }
+        }
+    }
+
+    private func report(_ error: SwipDebugError) {
+        var failure = AlertState(String(localized: "Couldn’t Connect to SwipDebug"), errorMessage: error.message)
+        switch error {
+        case .denied, .notReady:
+            failure.actions.insert(.init(label: String(localized: "Open SwipDebug"), role: nil, perform: openSwipDebug), at: 0)
+        case .localNetworkDenied:
+            failure.actions.insert(.init(label: String(localized: "Open Settings"), role: nil) {
+                openURL(URL(string: UIApplication.openSettingsURLString)!)
+            }, at: 0)
+        default: break
+        }
+        ErrorAlert.shared.report(failure)
     }
 }
 
@@ -80,50 +99,6 @@ struct AutomatedSetupView: View {
         .task {
             await SetupPermissions.request()
             finished()
-        }
-    }
-}
-
-struct LoopbackSetupView: View {
-    let next: () -> Void
-
-    private static let localDevVPN = URL(string: "localdevvpn://")!
-    private static let localDevVPNStore = URL(string: "https://apps.apple.com/app/id6755608044")!
-
-    @Environment(\.openURL) private var openURL
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var hasLocalDevVPN = false
-
-    private let device = Platform.shared.device
-
-    var body: some View {
-        SetupPage(
-            device.usesCellular ? "antenna.radiowaves.left.and.right.slash" : "network",
-            device.usesCellular ? Text("Unsupported Network") : Text("Loopback VPN"),
-            description: device.usesCellular
-                ? Text("Swipt only stops working on cellular data, due to Apple’s restrictions on developer services.")
-                : Text("Swipt needs a loopback VPN to connect to developer services.")
-        ) {
-        } actions: {
-            if !device.usesCellular {
-                if hasLocalDevVPN {
-                    SetupPrimaryButton(title: Text("Open LocalDevVPN")) { openURL(Self.localDevVPN) }
-                } else {
-                    SetupPrimaryButton(title: Text("Get LocalDevVPN")) { openURL(Self.localDevVPNStore) }
-                }
-                SetupSecondaryButton(title: Text("More Options…")) {
-                    openURL(URL(string: "https://swipt.io/\(Bundle.main.preferredLocalizations.first ?? "en")/docs/setup")!)
-                }
-            }
-        }
-        .onChangeCompat(of: scenePhase == .active, initial: true) { active in
-            guard active else { return }
-            hasLocalDevVPN = UIApplication.shared.canOpenURL(Self.localDevVPN)
-        }
-        .onChangeCompat(of: device.tunnelFound == true, initial: true) { found in
-            if found {
-                next()
-            }
         }
     }
 }

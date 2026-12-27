@@ -4,9 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"math"
 	"net"
 	"os"
 	"os/exec"
@@ -144,33 +142,17 @@ func runAdb(ctx context.Context, args []string, input string, timeout time.Durat
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	err := cmd.Run()
-	if err == nil {
-		return stdout.String(), nil
-	}
-	if ctx.Err() != nil {
-		return "", ctx.Err()
-	}
-	if timeout > 0 && errors.Is(runCtx.Err(), context.DeadlineExceeded) {
-		sub := ""
-		if len(args) > 0 {
-			sub = args[0]
+	if err := cmd.Run(); err != nil {
+		if runCtx.Err() != nil {
+			err = runCtx.Err()
 		}
-		return "", E.New("adb ", sub, " timed out")
+		stderrText := strings.TrimRight(stderr.String(), "\r\n")
+		if detail := strings.TrimSpace(stderrText + "\n" + stdout.String()); detail != "" {
+			err = E.Cause(err, detail)
+		}
+		return "", err
 	}
-	detail := strings.TrimSpace(stderr.String())
-	if detail == "" {
-		detail = strings.TrimSpace(stdout.String())
-	}
-	detail = strings.TrimSpace(strings.TrimPrefix(detail, "adb:"))
-	if detail != "" {
-		return "", E.New(detail)
-	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) && exitErr.ExitCode() >= 0 {
-		return "", E.New("adb exited with ", strconv.Itoa(exitErr.ExitCode()))
-	}
-	return "", err
+	return stdout.String(), nil
 }
 
 func runAdbOnSerial(ctx context.Context, serial string, args []string, input string, timeout time.Duration) (string, error) {
@@ -261,7 +243,7 @@ func probeAndroidDevice(ctx context.Context, entry rawAdbEntry) (*androidDevice,
 		if strings.Contains(entry.serial, ":") {
 			_, _ = runAdb(ctx, []string{"disconnect", entry.serial}, "", adbMdnsConnectTimeout)
 		}
-		return nil, nil
+		return nil, E.Cause(err, "adb -s ", entry.serial, " shell")
 	}
 	lines := strings.Split(strings.ReplaceAll(output, "\r", ""), "\n")
 	getLine := func(idx int) string {
@@ -322,18 +304,16 @@ func listAndroidDevices(ctx context.Context, preferredSerial string, virtual boo
 	}
 	out, err := runAdb(ctx, []string{"devices", "-l"}, "", 0)
 	if err != nil {
-		return err
+		return E.Cause(err, "adb devices -l")
 	}
 	entries := parseAdbDevicesOutput(out)
 	probed := make([]*androidDevice, len(entries))
+	failures := make([]error, len(entries))
 	var wg sync.WaitGroup
 	for i, entry := range entries {
-		wg.Add(1)
-		go func(idx int, e rawAdbEntry) {
-			defer wg.Done()
-			dev, _ := probeAndroidDevice(ctx, e)
-			probed[idx] = dev
-		}(i, entry)
+		wg.Go(func() {
+			probed[i], failures[i] = probeAndroidDevice(ctx, entry)
+		})
 	}
 	wg.Wait()
 	if ctx.Err() != nil {
@@ -444,6 +424,9 @@ func listAndroidDevices(ctx context.Context, preferredSerial string, virtual boo
 			}
 			devOut, devErr := runAdb(ctx, []string{"devices", "-l"}, "", 0)
 			if devErr != nil {
+				stateMu.Lock()
+				failures = append(failures, E.Cause(devErr, "adb devices -l"))
+				stateMu.Unlock()
 				return
 			}
 			parsedEntries := parseAdbDevicesOutput(devOut)
@@ -454,8 +437,14 @@ func listAndroidDevices(ctx context.Context, preferredSerial string, virtual boo
 					break
 				}
 			}
-			dev, _ := probeAndroidDevice(ctx, targetEntry)
-			if dev == nil || !virtual && dev.virtual {
+			dev, err := probeAndroidDevice(ctx, targetEntry)
+			if err != nil {
+				stateMu.Lock()
+				failures = append(failures, err)
+				stateMu.Unlock()
+				return
+			}
+			if !virtual && dev.virtual {
 				return
 			}
 			stateMu.Lock()
@@ -507,7 +496,10 @@ func listAndroidDevices(ctx context.Context, preferredSerial string, virtual boo
 	})
 
 	tasksWg.Wait()
-	return ctx.Err()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return E.Errors(failures...)
 }
 
 func authorizeAndroidDevice(ctx context.Context, dev androidDevice) (androidDevice, error) {
@@ -523,9 +515,6 @@ func authorizeAndroidDevice(ctx context.Context, dev androidDevice) (androidDevi
 	authorized, err := probeAndroidDevice(ctx, rawAdbEntry{serial: dev.serial, state: "device", model: dev.name})
 	if err != nil {
 		return androidDevice{}, err
-	}
-	if authorized == nil {
-		return androidDevice{}, E.New(tr("sideload.deviceNotFound", vars{"name": dev.name}))
 	}
 	return *authorized, nil
 }
@@ -552,20 +541,38 @@ func checkAndroidSupported(dev androidDevice) error {
 }
 
 func androidSwiptApp(ctx context.Context, dev androidDevice) (*iosApplication, error) {
-	if !dev.authorized {
+	packages, err := runAdbOnSerial(ctx, dev.serial, []string{"shell", "pm", "list", "packages", "--user", "0", swiptBundleID}, "", 0)
+	if err != nil {
+		return nil, E.Cause(err, "adb -s ", dev.serial, " shell pm list packages")
+	}
+	if !slices.Contains(strings.Fields(packages), "package:"+swiptBundleID) {
 		return nil, nil
 	}
-	dump, err := runAdbOnSerial(ctx, dev.serial, []string{"shell", "pm path " + swiptBundleID + " >/dev/null 2>&1 && dumpsys package " + swiptBundleID}, "", 0)
+	dump, err := runAdbOnSerial(ctx, dev.serial, []string{"shell", "dumpsys", "package", swiptBundleID}, "", 0)
 	if err != nil {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		return nil, nil
+		return nil, E.Cause(err, "adb -s ", dev.serial, " shell dumpsys package ", swiptBundleID)
 	}
 	mCode := adbVersionCodeRegex.FindStringSubmatch(dump)
 	mName := adbVersionNameRegex.FindStringSubmatch(dump)
-	if mCode == nil || mName == nil {
-		return nil, nil
+	var invalid []string
+	if mCode == nil {
+		invalid = append(invalid, "versionCode")
+	}
+	if mName == nil {
+		invalid = append(invalid, "versionName")
+	}
+	if len(invalid) > 0 {
+		detail := "cannot parse " + strings.Join(invalid, " and ")
+		if len(invalid) == 2 && !strings.Contains(dump, "Package ["+swiptBundleID+"]") {
+			detail = strings.TrimSpace(detail + "\n" + dump)
+		} else {
+			for line := range strings.SplitSeq(dump, "\n") {
+				if slices.ContainsFunc(invalid, func(field string) bool { return strings.Contains(line, field) }) {
+					detail += "\n" + strings.TrimSpace(line)
+				}
+			}
+		}
+		return nil, E.New("adb -s ", dev.serial, " shell dumpsys package ", swiptBundleID, ": ", detail)
 	}
 	return &iosApplication{
 		BundleIdentifier: swiptBundleID,
@@ -607,7 +614,7 @@ func installAndroidAPK(ctx context.Context, dev androidDevice, apk string, downg
 	args = append(args, apk)
 	_, err := runAdbOnSerial(ctx, dev.serial, args, "", 0)
 	if err != nil && strings.Contains(err.Error(), "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
-		return E.New(tr("sideload.differentSignature", vars{"device": dev.name}))
+		return E.Cause(err, tr("sideload.differentSignature", vars{"device": dev.name}))
 	}
 	return err
 }
@@ -715,7 +722,7 @@ func setupAndroidApp(ctx context.Context, dev androidDevice, passcode *passcodeC
 	}
 	if _, err = runAdbOnSerial(ctx, dev.serial, []string{
 		"shell",
-		fmt.Sprintf("input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; wm dismiss-keyguard >/dev/null 2>&1; am start -W -n %s/.app.MainActivity --es io.nekohasekai.swipt.SETUP %s%s >/dev/null", swiptBundleID, token, privilegeArg),
+		fmt.Sprintf("input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; wm dismiss-keyguard >/dev/null 2>&1; am start -W -n %s/.app.MainActivity --es io.nekohasekai.swipt.SETUP %s%s", swiptBundleID, token, privilegeArg),
 	}, "", 0); err != nil {
 		return androidSetupOutcome{}, err
 	}
@@ -728,16 +735,13 @@ func setupAndroidApp(ctx context.Context, dev androidDevice, passcode *passcodeC
 	})
 	defer promptTimer.Stop()
 
-	deadline := time.Now().Add(adbSetupTimeout)
-	for time.Now().Before(deadline) {
-		remainingSeconds := max(1, int(math.Ceil(time.Until(deadline).Seconds())))
-		script := fmt.Sprintf("for _ in $(seq 1 %d); do if [ -f %s ]; then cat %s; rm -f %s; exit 0; fi; sleep 0.1; done; exit 1", remainingSeconds*10, adbSetupResultFile, adbSetupResultFile, adbSetupResultFile)
-		out, waitErr := runAdbOnSerial(ctx, dev.serial, []string{"shell", script}, "", time.Duration(remainingSeconds)*time.Second+2*time.Second)
+	waitCtx, cancel := context.WithTimeout(ctx, adbSetupTimeout)
+	defer cancel()
+	script := fmt.Sprintf("for _ in $(seq 1 %d); do if [ -f %s ]; then cat %s && rm -f %s; exit $?; fi; sleep 0.1; done", adbSetupTimeout/(100*time.Millisecond), adbSetupResultFile, adbSetupResultFile, adbSetupResultFile)
+	for {
+		out, waitErr := runAdbOnSerial(waitCtx, dev.serial, []string{"shell", script}, "", 0)
 		if waitErr != nil {
-			if ctx.Err() != nil {
-				return androidSetupOutcome{}, ctx.Err()
-			}
-			break
+			return androidSetupOutcome{}, E.Cause(waitErr, "wait for ", adbSetupResultFile, " on ", dev.serial)
 		}
 		var res struct {
 			ID            string `json:"id"`
@@ -745,14 +749,14 @@ func setupAndroidApp(ctx context.Context, dev androidDevice, passcode *passcodeC
 			Authenticates bool   `json:"authenticates"`
 			Error         string `json:"error"`
 		}
-		if err = json.Unmarshal([]byte(strings.TrimSpace(out)), &res); err != nil {
-			return androidSetupOutcome{}, err
+		if err = json.Unmarshal([]byte(out), &res); err != nil {
+			return androidSetupOutcome{}, E.Cause(err, "parse ", adbSetupResultFile, " on ", dev.serial)
+		}
+		if res.Error != "" && (res.ID == "" || res.ID == token) {
+			return androidSetupOutcome{}, E.New(res.Error)
 		}
 		if res.ID != token {
 			continue
-		}
-		if res.Error != "" {
-			return androidSetupOutcome{}, E.New(res.Error)
 		}
 		return androidSetupOutcome{
 			ready:         true,
@@ -760,10 +764,6 @@ func setupAndroidApp(ctx context.Context, dev androidDevice, passcode *passcodeC
 			authenticates: res.Authenticates,
 		}, nil
 	}
-	if mode == "Root" {
-		return androidSetupOutcome{}, E.New(tr("sideload.allowRoot", vars{"device": dev.name}))
-	}
-	return androidSetupOutcome{}, E.New(tr("sideload.allowShizuku", vars{"device": dev.name}))
 }
 
 func forwardAndroidPort(ctx context.Context, dev androidDevice, port int) error {

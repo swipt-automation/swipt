@@ -2,6 +2,7 @@ package device
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"syscall"
@@ -10,21 +11,17 @@ import (
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
-	"github.com/swipt-automation/swipt/internal/coredevice"
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
-	"github.com/swipt-automation/swipt/internal/coredevice/apps"
-	"github.com/swipt-automation/swipt/internal/coredevice/debugserver"
-	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
-	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
-	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
-	"github.com/swipt-automation/swipt/internal/coredevice/springboard"
+	"github.com/swipt-automation/libcoredevice"
+	"github.com/swipt-automation/libcoredevice/accessibility"
+	"github.com/swipt-automation/libcoredevice/apps"
+	"github.com/swipt-automation/libcoredevice/diagnostics"
+	"github.com/swipt-automation/libcoredevice/display"
+	"github.com/swipt-automation/libcoredevice/hid"
+	"github.com/swipt-automation/libcoredevice/instruments"
+	"github.com/swipt-automation/libcoredevice/pasteboard"
+	"github.com/swipt-automation/libcoredevice/springboard"
+	"github.com/swipt-automation/swipt/internal/fault"
 )
-
-// The remote notification proxy relays any Darwin notification it is asked to
-// observe, such as com.apple.system.config.network_change (iOS 27.2 24B115).
-const notificationProxyService = "com.apple.mobile.notification_proxy.shim.remote"
 
 type remoteBackend struct {
 	*coredevice.Device
@@ -33,8 +30,6 @@ type remoteBackend struct {
 	logger      logger.ContextLogger
 	display     *display.Client
 	backlight   func() int32
-
-	captureAccess sync.Mutex
 
 	locationAccess sync.Mutex
 	location       *instruments.Location
@@ -82,35 +77,6 @@ func (b *remoteBackend) BacklightState(ctx context.Context) (string, error) {
 	return b.display.BacklightState(ctx)
 }
 
-func (b *remoteBackend) ObserveNotifications(ctx context.Context, names []string, ready func(), notify func(name string)) error {
-	conn, err := b.DialShim(ctx, notificationProxyService)
-	if err != nil {
-		return err
-	}
-	stop := context.AfterFunc(ctx, func() { conn.Close() })
-	defer stop()
-	defer conn.Close()
-	for _, name := range names {
-		if err = conn.Send(map[string]any{"Command": "ObserveNotification", "Name": name}); err != nil {
-			return E.Cause(err, "observe ", name)
-		}
-	}
-	ready()
-	for {
-		message, err := conn.Receive()
-		if err != nil {
-			return err
-		}
-		switch message["Command"] {
-		case "RelayNotification":
-			name, _ := message["Name"].(string)
-			notify(name)
-		case "ProxyDeath":
-			return E.New("the notification proxy stopped")
-		}
-	}
-}
-
 func (b *remoteBackend) WatchLog(ctx context.Context, options instruments.LogOptions, emit func(instruments.LogEntry)) error {
 	stream, err := instruments.DialLogStream(ctx, ctx, b.Device, options)
 	if err != nil {
@@ -133,7 +99,11 @@ func (b *remoteBackend) WatchLog(ctx context.Context, options instruments.LogOpt
 }
 
 func (b *remoteBackend) IORegistryProperties(ctx context.Context, matching diagnostics.Matching) (map[string]any, error) {
-	return diagnostics.IORegistryProperties(ctx, b.Device, matching)
+	properties, err := diagnostics.IORegistryProperties(ctx, b.Device, matching)
+	if errors.Is(err, errors.ErrUnsupported) {
+		return nil, E.Cause1(fault.ErrUnsupported, err)
+	}
+	return properties, err
 }
 
 func (b *remoteBackend) IORegistryEntries(ctx context.Context, matching diagnostics.Matching) ([]diagnostics.RegistryEntry, error) {
@@ -169,7 +139,7 @@ func (b *remoteBackend) ListApps(ctx context.Context) ([]apps.App, error) {
 // The name in the list is the English localization of the app, whatever the
 // language of the device is (iOS 27.4).
 func (b *remoteBackend) LocalizeApps(ctx context.Context, list []apps.App) error {
-	names, err := springboard.AppNames(ctx, b.Device)
+	names, err := springboard.HomeScreenNames(ctx, b.Device)
 	if err != nil {
 		return err
 	}
@@ -186,7 +156,34 @@ func (b *remoteBackend) AppIcon(ctx context.Context, bundleID string) ([]byte, e
 }
 
 func (b *remoteBackend) LaunchApp(ctx context.Context, bundleID, payloadURL string, restart, animated bool) error {
-	return apps.Launch(ctx, b.Device, bundleID, payloadURL, nil, restart, animated)
+	return LaunchRemoteApp(ctx, b.Device, apps.LaunchOptions{BundleID: bundleID, PayloadURL: payloadURL, TerminateExisting: restart, WithoutAnimation: !animated})
+}
+
+// FBSOpenApplicationErrorCodeToString (24A446 FrontBoardServices
+// 0x1a7d2512c, table 0x1e0fb6220). Security also covers invalid signatures
+// and inadequate entitlements (iOS 17.3.1 21D61 SpringBoard).
+const (
+	openApplicationErrorDomain = "FBSOpenApplicationErrorDomain"
+	openApplicationSecurity    = 3
+	openApplicationLocked      = 7
+)
+
+var ErrLaunchSecurity = E.New("iOS denied the launch for security reasons")
+
+func LaunchRemoteApp(ctx context.Context, target *coredevice.Device, options apps.LaunchOptions) error {
+	err := apps.Launch(ctx, target, options)
+	feature, ok := errors.AsType[*coredevice.FeatureError](err)
+	if !ok {
+		return err
+	}
+	switch {
+	case feature.CausedBy(openApplicationErrorDomain, openApplicationLocked):
+		return E.Cause1(ErrLocked, err)
+	case feature.CausedBy(openApplicationErrorDomain, openApplicationSecurity):
+		return E.Cause1(ErrLaunchSecurity, E.Cause(feature, "apps: launch ", options.BundleID))
+	default:
+		return err
+	}
 }
 
 func (b *remoteBackend) NewForeground(f *foreground) foregroundDriver {
@@ -210,10 +207,6 @@ func (b *remoteBackend) OpenSysmon(ctx context.Context, interval time.Duration, 
 		return nil, err
 	}
 	return tap, nil
-}
-
-func (b *remoteBackend) AttachJIT(ctx context.Context, pid uint64) (*debugserver.JIT, error) {
-	return debugserver.AttachJIT(ctx, b.Device, pid)
 }
 
 func (b *remoteBackend) SetLocation(ctx context.Context, latitude, longitude float64) error {
@@ -243,7 +236,14 @@ func (b *remoteBackend) ClearLocation(ctx context.Context) error {
 	defer b.locationAccess.Unlock()
 	if b.location == nil || b.location.Err() != nil {
 		b.closeLocation()
-		return nil
+		if b.Device.Proxy() == nil {
+			return nil
+		}
+		location, err := instruments.DialLocation(ctx, b.owner, b.Device)
+		if err != nil {
+			return err
+		}
+		b.location = location
 	}
 	err := b.location.Clear(ctx)
 	b.closeLocation()

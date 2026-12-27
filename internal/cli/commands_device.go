@@ -241,26 +241,6 @@ func deviceCommand() *cobra.Command {
 	stringFlag(logsCmd.Flags(), &logsLevel, "level", "", "LEVEL", t("commands.device.logs.level"))
 	stringFlag(logsCmd.Flags(), &logsSwiplet, "swiplet", "", "ID", t("commands.device.logs.swiplet"))
 
-	var jitDevice string
-	jitCmd := &cobra.Command{
-		Use:   "jit BUNDLE_ID",
-		Short: t("commands.device.jit.description"),
-		Args:  exactArgs(1),
-		RunE: func(c *cobra.Command, args []string) error {
-			client, err := attachSession(c.Context(), jitDevice)
-			if err != nil {
-				return err
-			}
-			bundleID := args[0]
-			if _, err = invokeUnary[emptypb.Empty](c.Context(), client, "/swipt.DeviceService/EnableJIT", &proto.EnableJITRequest{BundleId: bundleID}); err != nil {
-				return err
-			}
-			fmt.Println(tr("commands.device.jit.enabled", vars{"bundleId": bundleID}))
-			return nil
-		},
-	}
-	stringFlag(jitCmd.Flags(), &jitDevice, "device", "d", "NAME|URL", t("flags.device"))
-
-	cmd.AddCommand(listCmd, addCmd, pairCmd, removeCmd, stopCmd, logsCmd, jitCmd)
+	cmd.AddCommand(listCmd, addCmd, pairCmd, removeCmd, stopCmd, logsCmd)
 	return cmd
 }

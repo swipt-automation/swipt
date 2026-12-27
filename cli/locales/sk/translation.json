@@ -67,10 +67,6 @@
         "description": "Pridať zariadenie podľa adresy URL; je to potrebné, ak je vzdialené alebo vyžaduje token"
       },
       "description": "Spravovať zariadenia a čítať ich záznamy",
-      "jit": {
-        "description": "Zapnúť JIT pre spustenú apku",
-        "enabled": "JIT zapnutý pre {{bundleId}}"
-      },
       "list": {
         "all": "vypísať aj zariadenia, ktoré sú offline",
         "description": "Vypísať zariadenia a pridať tie, ktoré sa našli v lokálnej sieti"
@@ -284,7 +280,6 @@
     "nightly": "použiť zostavu nightly",
     "noSetup": "nenastaviť apku Swipt ani nezverejniť jej API",
     "noSetupAPI": "nezverejniť API v lokálnej sieti",
-    "noSetupPair": "nespárovať apku Swipt v systéme iOS",
     "passcodeType": "pin (4 alebo 6 číslic, predvolené), numeric alebo alphanumeric",
     "sideloadPasscodeType": "pin (predvolené), numeric alebo alphanumeric v systéme iOS; pin, pattern, password alebo none v systéme Android",
     "team": "ID tímu Apple, povinné v systéme iOS, ak ich je viac"
@@ -420,6 +415,7 @@
     "looking": "hľadanie apky Swipt na zariadeniach",
     "needsMacOS": "Inštalácia alebo aktualizácia apky Swipt v systéme iOS vyžaduje macOS; nainštalujte ju z Macu a potom ju tu nastavte príkazom \"swipt sideload setup\".",
     "needsPrivilege": "Dokončite spustenie apky Swipt na zariadení {{device}} nastavením služby Shizuku alebo prístupu root.",
+    "needsSwipDebug": "Dokončite nastavenie apky SwipDebug v apke Swipt na zariadení {{device}}.",
     "noAccount": "Xcode nemá žiadny účet; prihláste sa v {{accounts}} alebo vyberte tím pomocou --team ID",
     "noAccountForTeam": "Xcode nemá účet pre tím {{team}}; prihláste sa jeho Apple účtom v {{accounts}}.",
     "noCertificate": "Xcode nemá žiadny vývojársky certifikát; pridajte ho v {{accounts}} › Manage Certificates alebo vyberte tím pomocou --team ID",
@@ -433,9 +429,6 @@
     "notInstalledHint": "Apka Swipt nie je na zariadení {{device}} nainštalovaná; nainštalujte ju príkazom \"swipt sideload install\".",
     "notOnNetwork": "Zariadenie {{device}} sa v lokálnej sieti nenašlo; URL adresy jeho API nájdete v Swipt › Vývojár › Lokálna sieť.",
     "opening": "otváranie apky Swipt na zariadení {{device}}",
-    "openingSettings": "otváranie Nastavení na zariadení {{device}}",
-    "opensAfterUnlock": "Otvorí sa po odomknutí zariadenia {{device}}.",
-    "pairingFailed": "Párovanie zlyhalo, preto sa apka Swipt namiesto toho spáruje v Nastaveniach: {{error}}",
     "preparingDiskImage": "príprava vývojárskeho obrazu disku na zariadení {{device}}",
     "preparingSigning": "príprava podpisovania apky Swipt s tímom {{team}} cez Xcode",
     "removed": "odstránené zo zariadenia {{device}}: {{build}}",
@@ -449,7 +442,6 @@
     "trusting": "nastavovanie dôvery pre vývojára {{developer}} v Nastaveniach",
     "unlockPrompt": "Odomknite zariadenie, aby ste mohli pokračovať.",
     "unlocking": "odomykanie zariadenia",
-    "untrusted": "Jej vývojárovi zatiaľ nedôverujete; dôverujte mu na stránke Nastavení otvorenej na zariadení {{device}} a potom otvorte apku Swipt.",
     "upToDate": "{{build}} na zariadení {{device}} už zodpovedá vydaniu {{release}}.",
     "updated": "{{build}} je aktualizovaný na zariadení {{device}}.",
     "waiting": "čakanie na zariadenie {{device}}",

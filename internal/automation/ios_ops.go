@@ -16,10 +16,10 @@ import (
 
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
-	"github.com/swipt-automation/swipt/internal/coredevice/diagnostics"
-	"github.com/swipt-automation/swipt/internal/coredevice/instruments"
-	"github.com/swipt-automation/swipt/internal/coredevice/pasteboard"
+	"github.com/swipt-automation/libcoredevice/accessibility"
+	"github.com/swipt-automation/libcoredevice/diagnostics"
+	"github.com/swipt-automation/libcoredevice/instruments"
+	"github.com/swipt-automation/libcoredevice/pasteboard"
 	"github.com/swipt-automation/swipt/internal/device"
 	"github.com/swipt-automation/swipt/internal/fault"
 	"github.com/swipt-automation/swipt/internal/selector"
@@ -267,17 +267,6 @@ func deviceLaunch(ctx context.Context, phone *device.Phone, call *operation) err
 		return err
 	}
 	return phone.Launch(ctx, bundleID, options.URL, options.Restart, true)
-}
-
-func deviceEnableJIT(ctx context.Context, call *operation) (any, error) {
-	var bundleID string
-	var options struct {
-		PID uint64 `json:"pid"`
-	}
-	if err := call.decode(1, &bundleID, &strict{&options}); err != nil {
-		return nil, err
-	}
-	return nil, call.phone().EnableJIT(ctx, bundleID, options.PID)
 }
 
 func deviceClipboard(ctx context.Context, call *operation) (any, error) {

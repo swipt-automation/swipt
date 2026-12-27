@@ -14,7 +14,7 @@ import (
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
-	"github.com/swipt-automation/swipt/internal/coredevice/accessibility"
+	"github.com/swipt-automation/libcoredevice/accessibility"
 	"github.com/swipt-automation/swipt/internal/fault"
 )
 
@@ -69,7 +69,9 @@ type silence struct {
 
 func newAXWorker(c *conn) *axWorker {
 	w := &axWorker{conn: c, logger: c.logger, done: make(chan struct{}), wake: make(chan struct{}, 1)}
-	w.daemon, _ = c.backend.(axDaemon)
+	if remote, ok := c.backend.(*remoteBackend); ok && remote.Proxy() == nil {
+		w.daemon = remote
+	}
 	return w
 }
 
@@ -91,9 +93,8 @@ func (w *axWorker) read(ctx context.Context, key string, run axRun) (any, error)
 
 func (w *axWorker) enqueue(job *axJob) *axJob {
 	w.access.Lock()
-	if job.key != "" {
-		if index := slices.IndexFunc(w.queue, func(it *axJob) bool { return it.key == job.key && !it.started }); index >= 0 {
-			queued := w.queue[index]
+	if job.key != "" && len(w.queue) != 0 {
+		if queued := w.queue[len(w.queue)-1]; queued.key == job.key {
 			queued.interest++
 			w.access.Unlock()
 			return queued
@@ -187,7 +188,7 @@ func (w *axWorker) hold() (release func()) {
 
 func (w *axWorker) run() {
 	defer close(w.done)
-	if !w.conn.connection.options.DeferAccessibilityRestart && !w.conn.connection.axClean() {
+	if w.daemon != nil && !w.conn.connection.options.DeferAccessibilityRestart && !w.conn.connection.axClean() {
 		if err := w.restart("its state from before is not known to be clean"); err != nil {
 			w.logger.Debug(E.Cause(err, "restart axauditd"))
 		}
@@ -219,12 +220,12 @@ func (w *axWorker) run() {
 }
 
 func (w *axWorker) execute(job *axJob) (any, error) {
-	if job.gen != 0 && job.gen != w.current() {
-		return nil, E.Extend(ErrStalled, "it was restarted since these elements were read, and they are gone; read the screen again")
-	}
 	client, err := w.open(job.ctx)
 	if err != nil {
 		return nil, err
+	}
+	if job.gen != 0 && job.gen != w.current() {
+		return nil, E.Extend(ErrStalled, "it was restarted since these elements were read, and they are gone; read the screen again")
 	}
 	value, err := job.run(job.ctx, client)
 	silent, isSilent := errors.AsType[*accessibility.SilentFrontmostError](err)
@@ -293,7 +294,7 @@ func (w *axWorker) open(ctx context.Context) (*accessibility.Client, error) {
 	if err := s.stallsAllowed(); err != nil {
 		return nil, err
 	}
-	if !s.axClean() {
+	if w.daemon != nil && !s.axClean() {
 		if err := w.restart("its state from before is not known to be clean"); err != nil {
 			w.logger.Debug(E.Cause(err, "restart axauditd"))
 		}
@@ -306,11 +307,17 @@ func (w *axWorker) open(ctx context.Context) (*accessibility.Client, error) {
 		return nil, err
 	}
 	w.client = client
-	listed, cancel := context.WithTimeout(w.conn.ctx, restartLimit)
-	w.served, err = w.daemonPID(listed)
-	cancel()
-	if err != nil {
-		w.logger.Debug(E.Cause(err, "find axauditd"))
+	if generation := client.Generation(); generation != 0 && generation != w.current() {
+		w.generation.Store(generation)
+		w.conn.nodes.clear()
+	}
+	if w.daemon != nil {
+		listed, cancel := context.WithTimeout(w.conn.ctx, restartLimit)
+		w.served, err = w.daemonPID(listed)
+		cancel()
+		if err != nil {
+			w.logger.Debug(E.Cause(err, "find axauditd"))
+		}
 	}
 	go w.watch(client)
 	return client, nil
@@ -324,6 +331,10 @@ func (w *axWorker) ended() {
 	served := w.served
 	w.logger.Debug("the connection to the device's accessibility service ended: ", w.client.Err())
 	w.dropClient()
+	if w.daemon == nil {
+		w.conn.nodes.clear()
+		return
+	}
 	ctx, cancel := context.WithTimeout(w.conn.ctx, restartLimit)
 	defer cancel()
 	pid, err := w.daemonPID(ctx)
@@ -370,6 +381,9 @@ func (w *axWorker) closeClient() {
 // ended the wait and dropped every object ID it had handed out (iOS 27.2
 // 24B115).
 func (w *axWorker) stalled(job *axJob, stall error) error {
+	if w.daemon == nil {
+		return E.Cause1(fault.ErrNotAnswering, stall)
+	}
 	var named uint64
 	reason := stall.Error()
 	if stalled, isNamed := errors.AsType[*accessibility.StallError](stall); isNamed {

@@ -59,10 +59,6 @@
         "description": "URL से डिवाइस जोड़ें; डिवाइस रिमोट होने या उसके लिए टोकन आवश्यक होने पर इसकी ज़रूरत होती है"
       },
       "description": "डिवाइस मैनेज करें और उनके लॉग पढ़ें",
-      "jit": {
-        "description": "चल रहे ऐप के लिए JIT चालू करें",
-        "enabled": "{{bundleId}} के लिए JIT चालू किया गया"
-      },
       "list": {
         "all": "ऑफ़लाइन डिवाइस भी सूची में दिखाएँ",
         "description": "डिवाइस की सूची दिखाएँ और स्थानीय नेटवर्क पर मिले डिवाइस जोड़ें"
@@ -276,7 +272,6 @@
     "nightly": "nightly बिल्ड का उपयोग करें",
     "noSetup": "Swipt को सेट अप न करें और उसका API प्रकाशित न करें",
     "noSetupAPI": "स्थानीय नेटवर्क पर API प्रकाशित न करें",
-    "noSetupPair": "iOS पर Swipt को पेयर न करें",
     "passcodeType": "pin (4 या 6 अंक, डिफ़ॉल्ट), numeric या alphanumeric",
     "sideloadPasscodeType": "iOS पर pin (डिफ़ॉल्ट), numeric या alphanumeric; Android पर pin, pattern, password या none",
     "team": "Apple टीम ID; iOS पर एक से ज़्यादा टीमें होने पर आवश्यक"
@@ -412,6 +407,7 @@
     "looking": "डिवाइस पर Swipt खोजा जा रहा है",
     "needsMacOS": "iOS पर Swipt इंस्टॉल या अपडेट करने के लिए macOS आवश्यक है; इसे Mac से इंस्टॉल करें, फिर \"swipt sideload setup\" से इसे यहाँ सेट अप करें।",
     "needsPrivilege": "{{device}} पर Swipt को शुरू करना पूरा करने के लिए उसमें Shizuku या root सेट अप करें।",
+    "needsSwipDebug": "{{device}} पर Swipt में SwipDebug का सेटअप पूरा करें।",
     "noAccount": "Xcode में कोई खाता नहीं है; {{accounts}} में साइन इन करें, या --team ID से टीम चुनें",
     "noAccountForTeam": "Xcode में टीम {{team}} का कोई खाता नहीं है; {{accounts}} में उसके Apple खाते से साइन इन करें।",
     "noCertificate": "Xcode में कोई डेवलपमेंट सर्टिफ़िकेट नहीं है; {{accounts}} › Manage Certificates में इसे जोड़ें, या --team ID से टीम चुनें",
@@ -425,9 +421,6 @@
     "notInstalledHint": "{{device}} पर Swipt इंस्टॉल नहीं है; इसे \"swipt sideload install\" से इंस्टॉल करें।",
     "notOnNetwork": "स्थानीय नेटवर्क पर {{device}} नहीं मिला; इसके API URL के लिए Swipt › डेवलपर › स्थानीय नेटवर्क देखें।",
     "opening": "{{device}} पर Swipt खोला जा रहा है",
-    "openingSettings": "{{device}} पर सेटिंग खोली जा रही है",
-    "opensAfterUnlock": "{{device}} अनलॉक होने पर यह खुल जाएगा।",
-    "pairingFailed": "पेयरिंग विफल रही, इसलिए Swipt इसके बजाय सेटिंग में पेयर करेगा : {{error}}",
     "preparingDiskImage": "{{device}} पर डेवलपर डिस्क इमेज तैयार की जा रही है",
     "preparingSigning": "Xcode के ज़रिए टीम {{team}} से Swipt की साइनिंग तैयार की जा रही है",
     "removed": "{{device}} से {{build}} हटाया गया",
@@ -441,7 +434,6 @@
     "trusting": "सेटिंग में {{developer}} पर भरोसा किया जा रहा है",
     "unlockPrompt": "जारी रखने के लिए डिवाइस अनलॉक करें।",
     "unlocking": "डिवाइस अनलॉक किया जा रहा है",
-    "untrusted": "इसके डेवलपर पर अभी भरोसा नहीं किया गया है; {{device}} पर खुले सेटिंग पेज में उस पर भरोसा करें, फिर Swipt खोलें।",
     "upToDate": "{{device}} पर {{build}} पहले से ही {{release}} है।",
     "updated": "{{device}} पर {{build}} अपडेट किया गया।",
     "waiting": "{{device}} की प्रतीक्षा की जा रही है",

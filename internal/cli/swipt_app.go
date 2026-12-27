@@ -15,7 +15,6 @@ const (
 	setupLaunchArgument  = "--setup"
 
 	appDatabasePath = "Library/Application Support/Swipt.sqlite"
-	appPairingPath  = "Library/Application Support/PairingRecord.plist"
 )
 
 var (
@@ -136,12 +135,4 @@ func savedAppPasscode(ctx context.Context, dev iosDevice, id string) (*passcodeC
 		kind = iosPasscodeTypes[typeIndex]
 	}
 	return &passcodeConfig{Passcode: passcode, Type: kind}, nil
-}
-
-func hasAppPairing(ctx context.Context, dev iosDevice, id string) (bool, error) {
-	return iosContainerHasFile(ctx, dev, id, appPairingPath)
-}
-
-func saveAppPairing(ctx context.Context, dev iosDevice, id string) error {
-	return iosPairApp(ctx, dev, id, appPairingPath)
 }

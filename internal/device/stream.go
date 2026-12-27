@@ -12,8 +12,8 @@ import (
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/logger"
 	N "github.com/sagernet/sing/common/network"
-	"github.com/swipt-automation/swipt/internal/coredevice/display"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
+	"github.com/swipt-automation/libcoredevice/display"
+	"github.com/swipt-automation/libcoredevice/hid"
 	"github.com/swipt-automation/swipt/internal/rfb/media"
 
 	"github.com/google/uuid"
@@ -29,8 +29,7 @@ const (
 var errVideoSilent = E.New("the device stopped sending video")
 
 type streamManager struct {
-	logger      logger.ContextLogger
-	onStreaming func(bool)
+	logger logger.ContextLogger
 
 	slot chan struct{}
 
@@ -40,7 +39,6 @@ type streamManager struct {
 	lastStart  time.Time
 	failures   int
 	parked     *deviceStream
-	streaming  bool
 	generation uint64
 	readyAt    time.Time
 }
@@ -56,13 +54,12 @@ type deviceStream struct {
 	stopping time.Time
 }
 
-func newStreamManager(logger logger.ContextLogger, onStreaming func(bool)) *streamManager {
+func newStreamManager(logger logger.ContextLogger) *streamManager {
 	return &streamManager{
-		logger:      logger,
-		onStreaming: onStreaming,
-		slot:        make(chan struct{}, 1),
-		open:        make(map[*deviceStream]struct{}),
-		remote:      make(map[*deviceStream]struct{}),
+		logger: logger,
+		slot:   make(chan struct{}, 1),
+		open:   make(map[*deviceStream]struct{}),
+		remote: make(map[*deviceStream]struct{}),
 	}
 }
 
@@ -84,7 +81,6 @@ func (m *streamManager) stop(stream *deviceStream) {
 	err := stream.stream.WaitStopped()
 	m.access.Lock()
 	delete(m.remote, stream)
-	m.streamingStoppedLocked()
 	last := !slices.ContainsFunc(slices.Collect(maps.Keys(m.remote)), func(other *deviceStream) bool { return other.device == stream.device })
 	m.access.Unlock()
 	if last && stream.owner != nil {
@@ -196,27 +192,9 @@ func (m *streamManager) videoStoppedLocked() {
 	m.readyAt = time.Time{}
 }
 
-func (m *streamManager) streamingStoppedLocked() {
-	if !m.streaming {
-		return
-	}
-	for stream := range m.remote {
-		if stream.video {
-			return
-		}
-	}
-	m.streaming = false
-	m.onStreaming(false)
-}
-
 func (m *streamManager) videoStartedLocked(now time.Time) {
 	m.generation++
 	m.readyAt = now.Add(hid.StreamWarmup)
-	if m.streaming {
-		return
-	}
-	m.streaming = true
-	m.onStreaming(true)
 }
 
 func (m *streamManager) inputState() (running bool, wait time.Duration, generation uint64) {

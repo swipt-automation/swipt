@@ -112,9 +112,13 @@ type hooks struct {
 }
 
 type entry struct {
-	action string
-	input  string
-	caller Caller
+	logs    func(LogEntry)
+	action  string
+	input   string
+	caller  Caller
+	emit    func(json.RawMessage)
+	running func()
+	disable func() error
 }
 
 type launch struct {
@@ -198,7 +202,9 @@ func (h *Host) Call(ctx context.Context, request CallRequest) (json.RawMessage, 
 		return nil, E.Cause1(ErrNotAllowed, E.New("the action ", strconv.Quote(request.Action), " is not exposed to ", string(request.Caller)))
 	}
 	started := time.Now()
-	output, err := h.execute(ctx, swiplet, request.Dialog, request.Log, request.Emit, entry{action: request.Action, input: string(input), caller: request.Caller}, nil)
+	output, err := h.execute(ctx, swiplet, request.Dialog, entry{
+		logs: request.Log, action: request.Action, input: string(input), caller: request.Caller, emit: request.Emit,
+	})
 	if err != nil && ctx.Err() == nil {
 		level := log.LevelError
 		if h.deviceLost(err, started) {
@@ -209,7 +215,7 @@ func (h *Host) Call(ctx context.Context, request CallRequest) (json.RawMessage, 
 	return output, err
 }
 
-func (h *Host) execute(ctx context.Context, swiplet Swiplet, dialog Dialog, logs func(LogEntry), emit func(json.RawMessage), entry entry, running func()) (json.RawMessage, error) {
+func (h *Host) execute(ctx context.Context, swiplet Swiplet, dialog Dialog, entry entry) (json.RawMessage, error) {
 	source, err := os.ReadFile(filepath.Join(swiplet.Directory, swiplet.Platform.Sources, ExtensionFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, E.Cause1(ErrNotFound, E.New("the swiplet ", strconv.Quote(swiplet.ID), " has no extension"))
@@ -220,12 +226,11 @@ func (h *Host) execute(ctx context.Context, swiplet Swiplet, dialog Dialog, logs
 	if err = os.MkdirAll(filepath.Join(swiplet.Directory, DataFolder), 0o755); err != nil {
 		return nil, err
 	}
-	e, err := h.newEngine(swiplet, dialog, h.logFactory.NewLogger("swiplet/"+swiplet.ID), logs)
+	e, err := h.newEngine(swiplet, dialog, h.logFactory.NewLogger("swiplet/"+swiplet.ID), entry)
 	if err != nil {
 		return nil, E.Cause(err, "start JavaScript")
 	}
 	defer e.close()
-	e.values = emit
 	defer context.AfterFunc(ctx, func() {
 		time.AfterFunc(abortGrace, func() { e.cancel(context.Cause(ctx)) })
 	})()
@@ -244,8 +249,8 @@ func (h *Host) execute(ctx context.Context, swiplet Swiplet, dialog Dialog, logs
 	if err != nil {
 		return nil, err
 	}
-	if running != nil && ctx.Err() == nil {
-		running()
+	if entry.running != nil && ctx.Err() == nil {
+		entry.running()
 	}
 	return e.run(ctx)
 }
@@ -264,9 +269,9 @@ func (e *engine) load(source string) error {
 	return nil
 }
 
-func (h *Host) newEngine(swiplet Swiplet, dialog Dialog, logger log.ContextLogger, logs func(LogEntry)) (_ *engine, err error) {
+func (h *Host) newEngine(swiplet Swiplet, dialog Dialog, logger log.ContextLogger, entry entry) (_ *engine, err error) {
 	e := &engine{
-		host: h, swiplet: swiplet, dialog: dialog, logger: logger,
+		host: h, swiplet: swiplet, dialog: dialog, logger: logger, values: entry.emit,
 		context: jsc.New(), snapshots: newSnapshotStore(), completions: make(chan completion, completionBacklog), wake: make(chan struct{}, 1),
 		executions: make(map[string]*execution), ops: make(map[string]*pendingOperation), results: make(map[string]completion),
 		subscriptions: make(map[string]*subscription), blobs: make(map[string][]byte), resources: make(map[string]*resource),
@@ -288,7 +293,7 @@ func (h *Host) newEngine(swiplet Swiplet, dialog Dialog, logger log.ContextLogge
 	}
 	e.caches = h.CacheDirectory(e.dataOwner())
 	e.ctx, e.cancel = context.WithCancelCause(context.Background())
-	e.main = &execution{ctx: e.ctx, logs: logs}
+	e.main = &execution{ctx: e.ctx, logs: entry.logs}
 	e.current = e.main
 	defer func() {
 		if err != nil {
@@ -322,6 +327,11 @@ func (h *Host) newEngine(swiplet Swiplet, dialog Dialog, logger log.ContextLogge
 	}
 	for name, function := range e.natives() {
 		native.SetFunction(name, function)
+	}
+	if disable := entry.disable; disable != nil {
+		native.SetFunction("disableService", func([]jsc.Value) (any, error) {
+			return nil, disable()
+		})
 	}
 	e.installGraphics(native)
 	installed, err := install.Call(native)

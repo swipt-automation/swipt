@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku nu rulează</string>
     <string name="privilege_shizuku_not_allowed">Aplicația Swipt nu are permisiunea de a utiliza Shizuku</string>
     <string name="privilege_shizuku_root">Shizuku rulează ca root</string>
-    <string name="privilege_root_denied">Aplicației Swipt i s-a refuzat accesul root</string>
+    <string name="privilege_root_not_granted">Aplicația Swipt nu are acces root</string>
     <string name="privilege_exited">Serviciul dispozitivului s-a oprit</string>
     <string name="privilege_open_shizuku">Deschideți Shizuku</string>
     <string name="privilege_get_shizuku">Obțineți Shizuku</string>

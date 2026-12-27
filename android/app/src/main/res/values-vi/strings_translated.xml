@@ -55,7 +55,7 @@
     <string name="privilege_shizuku_not_running">Shizuku không chạy</string>
     <string name="privilege_shizuku_not_allowed">Swipt không được phép sử dụng Shizuku</string>
     <string name="privilege_shizuku_root">Shizuku đang chạy dưới quyền root</string>
-    <string name="privilege_root_denied">Swipt đã bị từ chối quyền root</string>
+    <string name="privilege_root_not_granted">Swipt không có quyền root</string>
     <string name="privilege_exited">Dịch vụ thiết bị đã dừng</string>
     <string name="privilege_open_shizuku">Mở Shizuku</string>
     <string name="privilege_get_shizuku">Tải Shizuku</string>

@@ -13,13 +13,14 @@ import android.os.Looper
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ipc.RootService
 import io.nekohasekai.swipt.BuildConfig
+import io.nekohasekai.swipt.R
+import io.nekohasekai.swipt.app.ErrorAlert
 import io.nekohasekai.swipt.app.SwiptApplication
 import io.nekohasekai.swipt.model.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import rikka.shizuku.Shizuku
-import java.io.IOException
 
 object Privilege {
     enum class Mode { Shizuku, Root }
@@ -35,9 +36,13 @@ object Privilege {
 
         data object ShizukuRoot : State
 
-        data object RootDenied : State
+        sealed interface Retryable : State
 
-        data class Exited(val reason: String?) : State
+        data object RootNotGranted : Retryable
+
+        data object StartFailed : Retryable
+
+        data object Exited : Retryable
     }
 
     // su waits while its manager app asks the user, which Magisk 26.4 gives up on after 70 seconds.
@@ -101,7 +106,11 @@ object Privilege {
     }
 
     fun requestShizukuPermission() {
-        if (Shizuku.pingBinder()) Shizuku.requestPermission(0)
+        try {
+            if (Shizuku.pingBinder()) Shizuku.requestPermission(0) else _state.value = State.ShizukuNotRunning
+        } catch (e: RuntimeException) {
+            failed(e)
+        }
     }
 
     fun reconnect() {
@@ -111,28 +120,25 @@ object Privilege {
 
     private fun evaluate() {
         if (host != null) return
-        when (mode.value) {
-            Mode.Shizuku -> when {
+        if (mode.value == Mode.Root) {
+            bind(RootHost())
+            return
+        }
+        try {
+            when {
                 !Shizuku.pingBinder() -> _state.value = State.ShizukuNotRunning
-                !shizukuGranted() -> _state.value = State.ShizukuNotGranted
-                shizukuRoot() -> _state.value = State.ShizukuRoot
+                Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED -> _state.value = State.ShizukuNotGranted
+                Shizuku.getUid() == 0 -> _state.value = State.ShizukuRoot
                 else -> bind(ShizukuHost())
             }
-
-            Mode.Root -> bind(RootHost())
+        } catch (e: RuntimeException) {
+            failed(e)
         }
     }
 
-    private fun shizukuGranted(): Boolean = try {
-        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-    } catch (_: RuntimeException) {
-        false
-    }
-
-    private fun shizukuRoot(): Boolean = try {
-        Shizuku.getUid() == 0
-    } catch (_: RuntimeException) {
-        false
+    private fun failed(error: Exception) {
+        _state.value = State.StartFailed
+        ErrorAlert.report(SwiptApplication.application.getString(R.string.couldnt_start), error)
     }
 
     private fun bind(host: Host) {
@@ -141,7 +147,7 @@ object Privilege {
         try {
             host.bind()
         } catch (e: RuntimeException) {
-            exited(host, e.message ?: e.toString())
+            exited(host, e)
         }
     }
 
@@ -161,19 +167,16 @@ object Privilege {
         _state.value = State.Connected
     }
 
-    private fun exited(host: Host, reason: String?) {
+    private fun exited(host: Host, error: Exception? = null) {
         if (this.host !== host) return
         this.host = null
         _service.value = null
         host.unbind()
-        _state.value = if (mode.value == Mode.Shizuku && !Shizuku.pingBinder()) State.ShizukuNotRunning else State.Exited(reason)
-    }
-
-    private fun denied(host: Host) {
-        if (this.host !== host) return
-        this.host = null
-        host.unbind()
-        _state.value = State.RootDenied
+        when {
+            error != null -> failed(error)
+            mode.value == Mode.Shizuku && !Shizuku.pingBinder() -> _state.value = State.ShizukuNotRunning
+            else -> _state.value = State.Exited
+        }
     }
 
     private abstract class Host : ServiceConnection {
@@ -187,7 +190,7 @@ object Privilege {
 
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) = connected(this, binder)
 
-        override fun onServiceDisconnected(name: ComponentName?) = exited(this, null)
+        override fun onServiceDisconnected(name: ComponentName?) = exited(this)
     }
 
     private class ShizukuHost : Host() {
@@ -220,14 +223,21 @@ object Privilege {
                 val shell = try {
                     Shell.getCachedShell()?.takeUnless { it.isRoot }?.close()
                     Shell.getShell()
-                } catch (_: Exception) {
-                    null
+                } catch (e: Exception) {
+                    main.post { exited(this, e) }
+                    return@execute
                 }
                 main.post {
-                    if (shell == null || !shell.isRoot) {
-                        denied(this)
-                    } else if (host === this) {
+                    if (host !== this) return@post
+                    if (!shell.isRoot) {
+                        host = null
+                        _state.value = State.RootNotGranted
+                        return@post
+                    }
+                    try {
                         launch(shell)
+                    } catch (e: RuntimeException) {
+                        exited(this, e)
                     }
                 }
             }
@@ -238,8 +248,8 @@ object Privilege {
             Shell.EXECUTOR.execute {
                 try {
                     shell.execTask(task)
-                } catch (e: IOException) {
-                    main.post { exited(this, e.message ?: e.toString()) }
+                } catch (e: Exception) {
+                    main.post { exited(this, e) }
                 }
             }
         }

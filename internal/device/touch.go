@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/sagernet/sing/common"
-	"github.com/swipt-automation/swipt/internal/coredevice/hid"
+	"github.com/swipt-automation/libcoredevice/hid"
 	"github.com/swipt-automation/swipt/internal/rfb"
 )
 

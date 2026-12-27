@@ -8,7 +8,6 @@ typedef enum {
     SWIPT_LOCAL_APPS_OK,
     SWIPT_LOCAL_APPS_FAILED,
     SWIPT_LOCAL_APPS_INVALID,
-    SWIPT_LOCAL_APPS_UNTRUSTED,
 } swipt_local_apps_status;
 
 typedef enum {

@@ -41,11 +41,7 @@ private const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
 private fun shizukuLaunch(context: Context): Intent? = context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
 
 val Privilege.State.isSetupNeeded: Boolean
-    get() = this == Privilege.State.ShizukuNotRunning ||
-        this == Privilege.State.ShizukuNotGranted ||
-        this == Privilege.State.ShizukuRoot ||
-        this == Privilege.State.RootDenied ||
-        this is Privilege.State.Exited
+    get() = this != Privilege.State.Connecting && this != Privilege.State.Connected
 
 @Composable
 fun SetupView() {
@@ -59,8 +55,9 @@ fun SetupView() {
     val (title, action) = when (state) {
         Privilege.State.ShizukuNotGranted -> R.string.privilege_shizuku_not_allowed to R.string.privilege_allow
         Privilege.State.ShizukuRoot -> R.string.privilege_shizuku_root to R.string.privilege_use_root
-        Privilege.State.RootDenied -> R.string.privilege_root_denied to R.string.privilege_try_again
-        is Privilege.State.Exited -> R.string.privilege_exited to R.string.privilege_reconnect
+        Privilege.State.RootNotGranted -> R.string.privilege_root_not_granted to R.string.privilege_try_again
+        Privilege.State.StartFailed -> R.string.privilege_title to R.string.privilege_try_again
+        Privilege.State.Exited -> R.string.privilege_exited to R.string.privilege_reconnect
         else -> R.string.privilege_shizuku_not_running to if (shizukuLaunch(context) != null) R.string.privilege_open_shizuku else R.string.privilege_get_shizuku
     }
     Surface(Modifier.fillMaxSize()) {
@@ -92,7 +89,7 @@ fun SetupView() {
                     when (state) {
                         Privilege.State.ShizukuNotGranted -> Privilege.requestShizukuPermission()
                         Privilege.State.ShizukuRoot -> Privilege.setMode(Privilege.Mode.Root)
-                        Privilege.State.RootDenied, is Privilege.State.Exited -> Privilege.reconnect()
+                        is Privilege.State.Retryable -> Privilege.reconnect()
                         else -> shizukuLaunch(context)?.let(context::startActivity) ?: context.openLink(SHIZUKU_DOWNLOAD)
                     }
                 },

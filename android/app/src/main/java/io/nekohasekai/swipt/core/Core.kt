@@ -309,7 +309,7 @@ object Core {
                 if (Privilege.state.value != Privilege.State.Connected) {
                     if (preferredMode != null && preferredMode != Privilege.mode.value) {
                         Privilege.setMode(preferredMode)
-                    } else if (Privilege.state.value == Privilege.State.RootDenied || Privilege.state.value is Privilege.State.Exited) {
+                    } else if (Privilege.state.value is Privilege.State.Retryable) {
                         Privilege.reconnect()
                     }
                     var requestedShizuku = false
